@@ -1,7 +1,4 @@
 import './contact.js?v=11';
-const portrait = new Image();
-portrait.onload = () => { const target = document.getElementById('portrait'); target.src = portrait.src; target.alt = 'Keyte Hipkins'; };
-portrait.src = '/images/portrait.jpg';
 if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
