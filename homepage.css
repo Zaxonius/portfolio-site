@@ -1,7 +1,7 @@
 html { scroll-behavior: smooth; }
 .homepage { font-family: 'Manrope', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 .homepage.fade-in { transform: none; }
-.homepage h1, .homepage h2 { letter-spacing: -.045em; }
+.homepage h1, .homepage h2 { letter-spacing: .03em; }
 .home-header nav { font-weight: 500; }
 .intro { animation: intro-in .85s ease-out both; }
 @keyframes intro-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }

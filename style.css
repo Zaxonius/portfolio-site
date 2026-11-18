@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Roboto+Condensed:wght@700&display=swap');
 /* RESET */
 
 * {
@@ -17,6 +17,40 @@ body {
     -webkit-font-smoothing: antialiased;
 
     overflow-x: hidden;
+}
+
+/* Business card gradient and triangle pattern, fixed at the top of the window and fading to black. */
+
+body::before {
+    content: '';
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: -1;
+
+    height: 420px;
+
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M6 24 42 4v20z' fill='%23fff' fill-opacity='.16'/%3E%3Cpath d='M6 24h36v20z' fill='%23fff' fill-opacity='.07'/%3E%3C/svg%3E") 0 0 / 48px 48px,
+        linear-gradient(110deg, #0c1837, #2b4a8a 45%, #6c5e74 72%, #dd7f4a);
+    opacity: .4;
+
+    -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+    mask-image: linear-gradient(to bottom, #000, transparent);
+
+    pointer-events: none;
+}
+
+/* HEADINGS (business card type) */
+
+h1,
+h2 {
+    font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
 }
 
 /* PAGE TRANSITIONS */
@@ -263,7 +297,7 @@ body.fade-out {
 
     font-size: clamp(2.5rem, 5vw, 4rem);
     line-height: 1.08;
-    letter-spacing: -.045em;
+    letter-spacing: .03em;
 
     font-weight: 700;
 
