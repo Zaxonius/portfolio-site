@@ -8,6 +8,7 @@ function setup() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync(new URL('../backend/schema.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../backend/custom-galleries.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../backend/hd-images.sql', import.meta.url), 'utf8'));
   const DB = { prepare(sql) {
     let args = [];
     const stmt = { bind(...values) { args = values; return stmt; }, async first() { return sqlite.prepare(sql).get(...args) || null; }, async all() { return { results: sqlite.prepare(sql).all(...args) }; }, async run() { return { meta: sqlite.prepare(sql).run(...args) }; } };
@@ -120,4 +121,45 @@ test('retired public category names are available for private galleries', async 
       assert.equal((await request('/galleries', 'POST', { name }, token)).status, 400);
     }
   } finally { sqlite.close(); }
+});
+
+test('HD images are admin-created, link-only, and never clash with gallery links', async () => {
+  const { request, sqlite } = setup();
+  const url = 'https://res.cloudinary.com/do3eq8jz9/image/upload/v1/hd-sunrise.jpg';
+  assert.equal((await request('/hd')).status, 401);
+  assert.equal((await request('/hd', 'POST', { title: 'Sunrise', url })).status, 401);
+  assert.equal((await request('/hd/sunrise', 'DELETE')).status, 401);
+  const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+  for (const title of ['Admin', 'hd', '   ', 'x'.repeat(81), '!!!']) assert.equal((await request('/hd', 'POST', { title, url }, token)).status, 400);
+  assert.equal((await request('/hd', 'POST', { title: 'Sunrise', url: 'https://example.com/x.jpg' }, token)).status, 400);
+  const created = await request('/hd', 'POST', { title: 'Bathurst Sunrise', url }, token); assert.equal(created.status, 201);
+  const image = await created.json(); assert.equal(image.slug, 'bathurst-sunrise'); assert.equal(image.title, 'Bathurst Sunrise');
+  assert.equal((await (await request('/hd', 'POST', { title: 'Bathurst Sunrise', url }, token)).json()).id, image.id, 'retry returns the same image');
+  assert.equal((await request('/hd', 'POST', { title: 'Bathurst-Sunrise', url: url.replace('sunrise', 'other') }, token)).status, 409);
+  const publicRead = await request('/hd/bathurst-sunrise', 'GET', undefined, undefined, 'https://anyone.example');
+  assert.equal(publicRead.status, 200); assert.equal(publicRead.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.deepEqual(Object.keys((await publicRead.json()).image).sort(), ['created_at', 'slug', 'title', 'url']);
+  assert.equal((await request('/hd/missing')).status, 404);
+  assert.equal((await (await request('/hd', 'GET', undefined, token)).json()).length, 1);
+  assert.equal((await (await request('/photos')).json()).length, 0, 'HD images stay off the public website');
+  assert.equal((await request('/galleries', 'POST', { name: 'Bathurst Sunrise' }, token)).status, 409, 'gallery cannot take an HD link');
+  await request('/galleries', 'POST', { name: 'Qantas' }, token);
+  assert.equal((await request('/hd', 'POST', { title: 'Qantas', url }, token)).status, 409, 'HD image cannot take a gallery link');
+  assert.equal((await request('/hd/bathurst-sunrise', 'DELETE', undefined, token)).status, 200);
+  assert.equal((await request('/hd/bathurst-sunrise')).status, 404);
+  sqlite.close();
+});
+test('HD uploads require a signed-in admin and a JPEG under 10 MB', async () => {
+  const { request, env } = setup();
+  const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+  const upload = (file, auth = token) => { const form = new FormData(); form.set('file', file); return worker.fetch(new Request('https://example.test/hd-uploads', { method: 'POST', headers: { Origin: origin, ...(auth ? { Authorization: `Bearer ${auth}` } : {}) }, body: form }), env); };
+  assert.equal((await upload(new File([new Uint8Array(10)], 'a.jpg', { type: 'image/jpeg' }), '')).status, 401);
+  assert.equal((await upload(new File([new Uint8Array(10)], 'a.png', { type: 'image/png' }))).status, 400);
+  assert.equal((await upload(new File([new Uint8Array(11 * 1024 * 1024)], 'a.jpg', { type: 'image/jpeg' }))).status, 413);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { assert.match(String(url), /api\.cloudinary\.com/); assert.equal(init.body.get('file').size, 3 * 1024 * 1024); return Response.json({ secure_url: 'https://res.cloudinary.com/do3eq8jz9/image/upload/v1/big.jpg', width: 4000, height: 2667, bytes: 3145728 }); };
+  try {
+    const response = await upload(new File([new Uint8Array(3 * 1024 * 1024)], 'a.jpg', { type: 'image/jpeg' }));
+    assert.equal(response.status, 201); assert.equal((await response.json()).width, 4000);
+  } finally { globalThis.fetch = originalFetch; }
 });

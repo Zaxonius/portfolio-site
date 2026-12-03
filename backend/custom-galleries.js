@@ -1,4 +1,4 @@
-const reserved = new Set(['work', 'admin', 'gallery', 'index', 'images', 'api', 'photos', 'galleries', 'health', 'uploads', 'session', 'logout', 'admin-login', 'backend', 'functions', 'dist', 'favicon', 'robots', 'sitemap', 'assets', 'config', 'style', 'script']);
+const reserved = new Set(['work', 'admin', 'gallery', 'index', 'images', 'api', 'photos', 'galleries', 'health', 'uploads', 'session', 'logout', 'admin-login', 'backend', 'functions', 'dist', 'favicon', 'robots', 'sitemap', 'assets', 'config', 'style', 'script', 'hd', 'hd-uploads']);
 export function galleryIdentity(name) {
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) throw new Error('Gallery name must be 1–80 characters.');
   name = name.trim();
@@ -18,6 +18,7 @@ export async function customGalleryRoute({ request, path, env, reply, jsonBody, 
   }
   if (path === '/galleries' && request.method === 'POST') {
     const { name, slug } = galleryIdentity((await jsonBody(request)).name);
+    if (await env.DB.prepare('SELECT 1 FROM hd_images WHERE slug = ?').bind(slug).first()) return reply({ error: 'That gallery link is already in use. Choose another name.' }, 409);
     const id = crypto.randomUUID();
     const result = await env.DB.prepare('INSERT INTO custom_galleries(id, name, slug) VALUES (?, ?, ?) ON CONFLICT(slug) DO NOTHING').bind(id, name, slug).run();
     if (!result.meta.changes) return reply({ error: 'That gallery link is already in use. Choose another name.' }, 409);

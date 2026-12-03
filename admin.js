@@ -1,5 +1,5 @@
 import { publishBatch, applyPhotoChanges, deletePhotos } from './photo-management.js?v=9';
-import { compressImage } from './image-preparation.js?v=5';
+import { compressImage, compressHdImage } from './image-preparation.js?v=6';
 const config = window.PORTFOLIO_CONFIG;
 const $ = id => document.getElementById(id);
 let token = sessionStorage.getItem('portfolio-session') || '';
@@ -37,7 +37,7 @@ async function api(path, options = {}) {
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   let response;
-  try { response = await fetch(`${config.apiUrl}${path}`, { ...options, headers, signal: AbortSignal.timeout(path === '/uploads' ? 120000 : 20000) }); }
+  try { response = await fetch(`${config.apiUrl}${path}`, { ...options, headers, signal: AbortSignal.timeout(path === '/hd-uploads' ? 300000 : path === '/uploads' ? 120000 : 20000) }); }
   catch { throw new Error('Could not reach the photo service. Check your connection and try again.'); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -46,7 +46,7 @@ async function api(path, options = {}) {
   }
   return data;
 }
-function showPanel() { $('loginBox').hidden = true; $('adminPanel').hidden = false; $('logout').hidden = false; }
+function showPanel() { $('loginBox').hidden = true; $('adminPanel').hidden = false; $('logout').hidden = false; refreshHd(); }
 async function refresh() {
   const scope = activeGallery;
   $('refresh').disabled = true; message('libraryStatus', 'Loading your photographs…');
@@ -92,7 +92,7 @@ $('loginForm').addEventListener('submit', async event => {
   finally { $('loginButton').disabled = false; }
 });
 $('logout').addEventListener('click', async () => {
-  if (uploadBusy || settingsBusy) return;
+  if (uploadBusy || settingsBusy || hdBusy) return;
   try { await api('/logout', { method: 'POST' }); showLogin(); }
   catch (error) { message('libraryStatus', error.message, 'error'); }
 });
@@ -251,7 +251,69 @@ $('copyGalleryLink').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('galleryLink').href); message('galleryStatus', 'Link copied.'); }
   catch { message('galleryStatus', 'Copy the link shown above.'); }
 });
-window.addEventListener('beforeunload', event => { if (uploadBusy || settingsBusy || queue.some(item => item.state !== 'published')) { event.preventDefault(); event.returnValue = ''; } });
+// HD images: one photo, resized to 4000px on the long edge, shown alone at its own unlisted link.
+let hdBusy = false, hdImages = [], hdUploaded = null; // hdUploaded keeps a finished upload so a retry (e.g. new title) doesn't upload again
+const slugFor = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const megabytes = bytes => (bytes / 1024 / 1024).toFixed(1) + ' MB';
+async function refreshHd() {
+  try { hdImages = await api('/hd'); renderHd(); }
+  catch (error) { message('hdStatus', 'Could not load HD images: ' + error.message, 'error'); }
+}
+function renderHd() {
+  $('hdList').replaceChildren();
+  for (const image of hdImages) {
+    const item = document.createElement('li');
+    const thumb = document.createElement('img'); thumb.src = image.url.replace('/upload/', '/upload/w_160,h_160,c_fill,q_auto,f_auto/'); thumb.alt = ''; thumb.loading = 'lazy';
+    const text = document.createElement('div');
+    const title = document.createElement('p'); title.className = 'hd-title'; title.textContent = image.title;
+    const link = document.createElement('a'); link.href = `${window.location.origin}/${image.slug}`; link.textContent = link.href; link.target = '_blank'; link.rel = 'noopener';
+    text.append(title, link);
+    const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'quiet'; copy.textContent = 'Copy link';
+    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link.href); message('hdStatus', 'Link copied.'); } catch { message('hdStatus', 'Copy the link shown in the list.'); } });
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'quiet'; remove.textContent = 'Delete';
+    remove.addEventListener('click', async () => {
+      if (hdBusy || !confirm(`Delete "${image.title}"? Its link will stop working.`)) return;
+      hdBusy = true; remove.disabled = true;
+      try { await api('/hd/' + encodeURIComponent(image.slug), { method: 'DELETE' }); message('hdStatus', 'Deleted.'); await refreshHd(); }
+      catch (error) { message('hdStatus', error.message, 'error'); remove.disabled = false; }
+      finally { hdBusy = false; }
+    });
+    item.append(thumb, text, copy, remove); $('hdList').append(item);
+  }
+}
+$('hdTitle').addEventListener('input', () => { const slug = slugFor($('hdTitle').value); $('hdLinkPreview').textContent = slug ? `${window.location.origin}/${slug}` : ''; });
+$('hdFile').addEventListener('change', () => {
+  hdUploaded = null;
+  const file = $('hdFile').files[0];
+  if ($('hdPreview').src) URL.revokeObjectURL($('hdPreview').src);
+  $('hdPreview').hidden = !file; if (file) $('hdPreview').src = URL.createObjectURL(file);
+  message('hdStatus', '');
+});
+$('hdForm').addEventListener('submit', async event => {
+  event.preventDefault(); if (hdBusy) return;
+  const file = $('hdFile').files[0], title = $('hdTitle').value.trim();
+  if (!file || !title) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { message('hdStatus', 'Choose a JPEG, PNG or WebP photo.', 'error'); return; }
+  hdBusy = true; const controls = [...$('hdForm').elements]; controls.forEach(el => el.disabled = true);
+  try {
+    if (!hdUploaded) {
+      message('hdStatus', 'Preparing the HD image…');
+      const blob = await compressHdImage(file);
+      message('hdStatus', `Uploading ${megabytes(blob.size)}…`);
+      const form = new FormData(); form.append('file', blob, 'hd-photograph.jpg');
+      hdUploaded = await api('/hd-uploads', { method: 'POST', body: form });
+    }
+    message('hdStatus', 'Saving…');
+    const image = await api('/hd', { method: 'POST', body: JSON.stringify({ title, url: hdUploaded.url }) });
+    const size = hdUploaded.width ? ` (${hdUploaded.width} × ${hdUploaded.height}px, ${megabytes(hdUploaded.bytes)})` : '';
+    hdUploaded = null; $('hdForm').reset(); $('hdPreview').hidden = true; $('hdLinkPreview').textContent = '';
+    message('hdStatus', `Published${size}: ${window.location.origin}/${image.slug}`, 'success');
+    await refreshHd();
+  } catch (error) {
+    message('hdStatus', error.message + (hdUploaded ? ' The photo is already uploaded, so fixing the title and retrying won\'t upload it again.' : ''), 'error');
+  } finally { hdBusy = false; controls.forEach(el => el.disabled = false); }
+});
+window.addEventListener('beforeunload', event => { if (uploadBusy || settingsBusy || hdBusy || queue.some(item => item.state !== 'published')) { event.preventDefault(); event.returnValue = ''; } });
 if (token && config.useD1) {
   api('/session').then(() => { showPanel(); return refresh(); }).catch(error => { showLogin(); message('loginStatus', error.message, 'error'); });
 } else showLogin();

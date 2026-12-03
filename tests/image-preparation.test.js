@@ -26,3 +26,22 @@ test('complex photos reduce quality then dimensions until the size target is met
 test('compression failure never returns the original and releases image memory', async () => {
   const env = environment(8000, 6000, [300000]); await assert.rejects(compressImage({}, env.options), /Could not compress/); assert.ok(env.closed());
 });
+
+import { compressHdImage } from '../image-preparation.js';
+test('HD images are limited to 4000px on the long edge at high quality', async () => {
+  for (const [width, height, expected] of [[8000, 6000, [4000, 3000]], [6000, 9000, [2667, 4000]], [3000, 2000, [3000, 2000]]]) {
+    const env = environment(width, height, [4 * 1024 * 1024]);
+    const output = await compressHdImage({}, env.options);
+    assert.equal(output.type, 'image/jpeg');
+    assert.deepEqual(env.encodings[0], { width: expected[0], height: expected[1], type: 'image/jpeg', quality: .9 }); assert.ok(env.closed());
+  }
+});
+test('very detailed HD images lower quality, then size, to stay under 10 MB', async () => {
+  const big = 12 * 1024 * 1024, ok = 8 * 1024 * 1024;
+  const env = environment(8000, 6000, [big, big, big, big, ok]);
+  const output = await compressHdImage({}, env.options);
+  assert.equal(output.size, ok); assert.deepEqual(env.encodings.map(e => e.quality).slice(0, 4), [.9, .86, .82, .78]);
+  assert.equal(env.encodings[4].width, 3600);
+  const hopeless = environment(8000, 6000, [big]);
+  await assert.rejects(compressHdImage({}, hopeless.options), /under 10 MB/); assert.ok(hopeless.closed());
+});

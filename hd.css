@@ -1,0 +1,14 @@
+/* Standalone HD image page */
+.hd-view { width: 90%; max-width: 1800px; margin: 0 auto 60px; display: flex; flex-direction: column; align-items: center; animation: gallery-enter .65s ease both; }
+.hd-frame { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.hd-frame img { display: block; max-width: 100%; max-height: calc(100vh - 190px); width: auto; height: auto; object-fit: contain; background: #111; }
+.hd-title { margin: 22px 0 0; font-size: clamp(1.1rem, 2.2vw, 1.6rem); text-align: center; }
+.hd-status { opacity: .7; font-size: .9rem; min-height: 1em; }
+/* Full resolution: the photo at its real size, pan by scrolling or dragging. */
+.hd-view.zoomed { position: fixed; inset: 0; z-index: 50; width: auto; max-width: none; margin: 0; display: block; overflow: auto; background: #000; animation: none; cursor: grab; }
+.hd-view.zoomed.dragging { cursor: grabbing; }
+.hd-view.zoomed .hd-frame { cursor: zoom-out; max-width: none; }
+.hd-view.zoomed .hd-frame img { max-width: none; max-height: none; }
+.hd-view.zoomed .hd-title, .hd-view.zoomed .hd-status { display: none; }
+@media (max-width: 600px) { .hd-view { width: 94%; } .hd-frame img { max-height: calc(100vh - 160px); } }
+@media (prefers-reduced-motion: reduce) { .hd-view { animation: none; } }
