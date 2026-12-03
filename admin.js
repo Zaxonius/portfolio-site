@@ -1,5 +1,5 @@
 import { publishBatch, applyPhotoChanges, deletePhotos } from './photo-management.js?v=9';
-import { compressImage, compressHdImage } from './image-preparation.js?v=9';
+import { compressImage, compressHdImage } from './image-preparation.js?v=10';
 const config = window.PORTFOLIO_CONFIG;
 const $ = id => document.getElementById(id);
 let token = sessionStorage.getItem('portfolio-session') || '';
