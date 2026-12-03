@@ -16,6 +16,8 @@
   });
   image.src = data.url;
   let zoomed = false;
+  const exit = document.getElementById('hd-exit');
+  exit.addEventListener('click', () => { if (zoomed) zoomOut(); });
   const loadOriginal = () => original;
   async function zoomIn(event) {
     const box = image.getBoundingClientRect();
@@ -29,6 +31,7 @@
     image.style.width = width + 'px'; image.style.height = height + 'px';
     view.classList.add('zoomed'); frame.setAttribute('aria-label', 'Fit photo to screen');
     document.documentElement.style.overflow = 'hidden'; document.body.classList.add('hd-zoomed');
+    exit.hidden = false; exit.focus({ preventScroll: true });
     // Centre small results; otherwise keep the clicked point under the pointer.
     frame.style.margin = `${Math.max(0, (innerHeight - height) / 2)}px ${Math.max(0, (innerWidth - width) / 2)}px`;
     view.scrollLeft = fx * width - event.clientX;
@@ -39,6 +42,7 @@
     image.style.width = image.style.height = frame.style.margin = '';
     frame.setAttribute('aria-label', 'View at full resolution');
     document.documentElement.style.overflow = ''; document.body.classList.remove('hd-zoomed');
+    exit.hidden = true; frame.focus({ preventScroll: true });
   }
   // Drag to pan while zoomed; a click without dragging zooms out.
   let drag = null;
