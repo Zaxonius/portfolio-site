@@ -8,11 +8,14 @@
   image.alt = data.title;
   // Fitted view: the browser picks the copy that matches the screen's real pixel density, up to the
   // copy that covers it, so it is never stretched. Smaller copies only for smaller screens.
-  const sized = width => data.url.replace('/upload/', `/upload/w_${width},c_limit,q_90/`);
+  const sized = width => data.url.replace('/upload/', `/upload/w_${width},c_limit,q_92/`);
   // Originals can be up to 30 MP (e.g. 14000px wide for a panorama); c_limit never enlarges.
   const fittedSrcset = [1280, 2048, 3000, 4500, 6000].map(w => `${sized(w)} ${w}w`).join(', ');
-  const fittedSizes = '(max-width: 600px) 94vw, min(90vw, 1800px)';
+  // Ask for ~1.5x the displayed size: a larger copy scaled down by the browser looks crisper.
+  const fittedSizes = '(max-width: 600px) 144vw, min(144vw, 4500px)';
   image.sizes = fittedSizes; image.srcset = fittedSrcset; image.src = sized(2048);
+  if (!matchMedia('(any-hover: hover)').matches) document.getElementById('hd-hint-text').textContent = 'Tap to view full resolution';
+  image.addEventListener('load', () => frame.classList.add('ready'), { once: true });
   let original = null, zoomed = false;
   const loadOriginal = () => original ??= new Promise(resolve => { const full = new Image(); full.onload = () => resolve(full); full.onerror = () => resolve(null); full.src = data.url; });
   image.addEventListener('load', () => { if (!zoomed) setTimeout(loadOriginal, 1200); }, { once: true });

@@ -1,9 +1,14 @@
 /* Standalone HD image page */
-.hd-view { width: 90%; max-width: 1800px; margin: 0 auto 60px; display: flex; flex-direction: column; align-items: center; animation: gallery-enter .65s ease both; }
-.hd-frame { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
-.hd-frame img { display: block; max-width: 100%; max-height: calc(100vh - 190px); width: auto; height: auto; object-fit: contain; background: #111; }
-.hd-title { margin: 22px 0 0; font-size: clamp(1.1rem, 2.2vw, 1.6rem); text-align: center; }
+.hd-view { width: 96vw; max-width: 3000px; margin: 0 auto 40px; display: flex; flex-direction: column; align-items: center; animation: gallery-enter .65s ease both; }
+.hd-frame { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.hd-frame img { display: block; max-width: 100%; max-height: calc(100vh - 150px); width: auto; height: auto; object-fit: contain; background: #111; }
+.hd-title { margin: 14px 0 0; font-size: clamp(1.1rem, 2.2vw, 1.6rem); text-align: center; }
 .hd-status { opacity: .7; font-size: .9rem; min-height: 1em; }
+/* "Click to view full resolution" pill, sitting on the photo's corner */
+.hd-hint { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: rgba(0, 0, 0, .58); color: #fff; font-size: .78rem; letter-spacing: .01em; line-height: 1; pointer-events: none; opacity: .85; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .2s ease, background .2s ease; }
+.hd-hint svg { width: 13px; height: 13px; flex: none; }
+.hd-frame:hover .hd-hint, .hd-frame:focus-visible .hd-hint { opacity: 1; background: rgba(0, 0, 0, .75); }
+.hd-view.zoomed .hd-hint, .hd-frame:not(.ready) .hd-hint { display: none; }
 /* Full resolution: the photo at its real size, pan by scrolling or dragging.
    The site's page fade puts a transform on <body>, which would trap the fixed viewer inside the header's height. */
 body.hd-zoomed { transform: none !important; }
@@ -12,5 +17,5 @@ body.hd-zoomed { transform: none !important; }
 .hd-view.zoomed .hd-frame { cursor: zoom-out; max-width: none; }
 .hd-view.zoomed .hd-frame img { max-width: none; max-height: none; }
 .hd-view.zoomed .hd-title, .hd-view.zoomed .hd-status { display: none; }
-@media (max-width: 600px) { .hd-view { width: 94%; } .hd-frame img { max-height: calc(100vh - 160px); } }
+@media (max-width: 600px) { .hd-view { width: 96vw; } .hd-frame img { max-height: calc(100vh - 140px); } .hd-hint { position: static; display: flex; justify-content: center; margin-top: 8px; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; font-size: .75rem; opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .hd-view { animation: none; } }
