@@ -5,7 +5,9 @@ function environment(width, height, sizes) {
   let closed = false, index = 0;
   const encodings = [];
   const canvas = { getContext: () => ({ fillRect() {}, drawImage() {} }), toBlob(callback, type, quality) { encodings.push({ width: canvas.width, height: canvas.height, type, quality }); callback(new Blob([new Uint8Array(sizes[Math.min(index++, sizes.length - 1)])], { type })); } };
-  return { options: { decode: async () => ({ width, height, close() { closed = true; } }), makeCanvas: () => canvas }, encodings, closed: () => closed };
+  let first = true;
+  const scratch = () => ({ getContext: () => ({ drawImage() {} }) });
+  return { options: { decode: async () => ({ width, height, close() { closed = true; } }), makeCanvas: () => first ? (first = false, canvas) : scratch() }, encodings, closed: () => closed };
 }
 test('large originals produce only a small JPEG with preserved aspect ratio', async () => {
   const env = environment(8000, 6000, [150000]);
@@ -33,15 +35,15 @@ test('HD images are limited to 4000px on the long edge at high quality', async (
     const env = environment(width, height, [4 * 1024 * 1024]);
     const output = await compressHdImage({}, env.options);
     assert.equal(output.type, 'image/jpeg');
-    assert.deepEqual(env.encodings[0], { width: expected[0], height: expected[1], type: 'image/jpeg', quality: .9 }); assert.ok(env.closed());
+    assert.deepEqual(env.encodings[0], { width: expected[0], height: expected[1], type: 'image/jpeg', quality: .95 }); assert.ok(env.closed());
   }
 });
 test('very detailed HD images lower quality, then size, to stay under 10 MB', async () => {
   const big = 12 * 1024 * 1024, ok = 8 * 1024 * 1024;
-  const env = environment(8000, 6000, [big, big, big, big, ok]);
+  const env = environment(8000, 6000, [big, big, big, big, big, ok]);
   const output = await compressHdImage({}, env.options);
-  assert.equal(output.size, ok); assert.deepEqual(env.encodings.map(e => e.quality).slice(0, 4), [.9, .86, .82, .78]);
-  assert.equal(env.encodings[4].width, 3600);
+  assert.equal(output.size, ok); assert.deepEqual(env.encodings.map(e => e.quality).slice(0, 5), [.95, .92, .88, .84, .8]);
+  assert.equal(env.encodings[5].width, 3600);
   const hopeless = environment(8000, 6000, [big]);
   await assert.rejects(compressHdImage({}, hopeless.options), /under 10 MB/); assert.ok(hopeless.closed());
 });

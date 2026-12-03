@@ -24,6 +24,20 @@ export async function compressImage(file, { decode = createImageBitmap, makeCanv
   } finally { image.close(); }
 }
 
+// Big reductions in one step alias fine detail; halve repeatedly until within 2x of the target first.
+function halvedSource(image, targetWidth, makeCanvas) {
+  let source = image, width = image.width, height = image.height;
+  while (width / 2 >= targetWidth) {
+    const step = makeCanvas();
+    width = Math.round(width / 2); height = Math.round(height / 2);
+    step.width = width; step.height = height;
+    const context = step.getContext('2d');
+    context.imageSmoothingEnabled = true; context.imageSmoothingQuality = 'high';
+    context.drawImage(source, 0, 0, width, height);
+    source = step;
+  }
+  return source;
+}
 // HD images: up to 4000px on the long edge (never enlarged), high JPEG quality,
 // stepping quality then size down only if needed to stay under Cloudinary's 10 MB limit.
 export const HD_LONG_EDGE = 4000;
@@ -45,8 +59,8 @@ export async function compressHdImage(file, { decode = createImageBitmap, makeCa
       context.imageSmoothingQuality = 'high';
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      for (const quality of [.9, .86, .82, .78]) {
+      context.drawImage(halvedSource(image, canvas.width, makeCanvas), 0, 0, canvas.width, canvas.height);
+      for (const quality of [.95, .92, .88, .84, .8]) {
         const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Could not compress this image.')), 'image/jpeg', quality));
         if (blob.size <= HD_MAX_BYTES) return blob;
       }

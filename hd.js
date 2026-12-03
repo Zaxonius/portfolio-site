@@ -6,9 +6,12 @@
   if (!data || !data.url) { status.textContent = 'This photograph could not be found.'; frame.hidden = true; return; }
   document.getElementById('hd-title').textContent = data.title;
   image.alt = data.title;
-  // Screen-sized version first for a fast load; the untouched 4000px original loads for full-resolution view.
-  const screenUrl = data.url.replace('/upload/', '/upload/w_2560,c_limit,q_auto:best,f_auto/');
-  image.src = screenUrl;
+  // Fitted view: the browser picks the copy that matches the screen's real pixel density, up to the
+  // untouched original, so it is never stretched. Smaller copies only for smaller screens.
+  const sized = width => data.url.replace('/upload/', `/upload/w_${width},c_limit,q_90/`);
+  const fittedSrcset = `${sized(1280)} 1280w, ${sized(2048)} 2048w, ${sized(3000)} 3000w, ${data.url} 4000w`;
+  const fittedSizes = '(max-width: 600px) 94vw, min(90vw, 1800px)';
+  image.sizes = fittedSizes; image.srcset = fittedSrcset; image.src = data.url;
   let original = null, zoomed = false;
   const loadOriginal = () => original ??= new Promise(resolve => { const full = new Image(); full.onload = () => resolve(full); full.onerror = () => resolve(null); full.src = data.url; });
   image.addEventListener('load', () => { if (!zoomed) setTimeout(loadOriginal, 1200); }, { once: true });
@@ -19,14 +22,22 @@
     const full = await loadOriginal();
     status.textContent = '';
     if (!full) { status.textContent = 'Could not load the full-resolution photo.'; return; }
-    zoomed = true; image.src = data.url; view.classList.add('zoomed'); frame.setAttribute('aria-label', 'Fit photo to screen');
+    zoomed = true; image.removeAttribute('srcset'); image.removeAttribute('sizes'); image.src = data.url;
+    // One photo pixel per screen pixel: on a 125%/150%/200% display, divide by the pixel ratio so the
+    // browser doesn't stretch it.
+    const width = full.naturalWidth / devicePixelRatio, height = full.naturalHeight / devicePixelRatio;
+    image.style.width = width + 'px'; image.style.height = height + 'px';
+    view.classList.add('zoomed'); frame.setAttribute('aria-label', 'Fit photo to screen');
     document.documentElement.style.overflow = 'hidden';
-    // Keep the clicked point under the pointer.
-    view.scrollLeft = fx * full.naturalWidth - event.clientX;
-    view.scrollTop = fy * full.naturalHeight - event.clientY;
+    // Centre small results; otherwise keep the clicked point under the pointer.
+    frame.style.margin = `${Math.max(0, (innerHeight - height) / 2)}px ${Math.max(0, (innerWidth - width) / 2)}px`;
+    view.scrollLeft = fx * width - event.clientX;
+    view.scrollTop = fy * height - event.clientY;
   }
   function zoomOut() {
-    zoomed = false; view.classList.remove('zoomed'); frame.setAttribute('aria-label', 'View at full resolution');
+    zoomed = false; view.classList.remove('zoomed');
+    image.style.width = image.style.height = frame.style.margin = '';
+    image.sizes = fittedSizes; image.srcset = fittedSrcset; frame.setAttribute('aria-label', 'View at full resolution');
     document.documentElement.style.overflow = '';
   }
   // Drag to pan while zoomed; a click without dragging zooms out.
