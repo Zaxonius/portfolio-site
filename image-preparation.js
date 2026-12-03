@@ -38,10 +38,10 @@ function halvedSource(image, targetWidth, makeCanvas) {
   }
   return source;
 }
-// HD images: capped at 30 megapixels in total (never enlarged), so panoramas keep their height
+// HD images: capped at 25 megapixels in total (never enlarged), so panoramas keep their height
 // instead of being limited by their long edge. High JPEG quality, stepping quality then size down
 // only if needed to stay under Cloudinary's 10 MB file limit.
-export const HD_MAX_PIXELS = 30_000_000;
+export const HD_MAX_PIXELS = 25_000_000; // Cloudinary free-plan megapixel limit
 export const HD_MIN_PIXELS = 12_000_000;
 export const HD_MAX_BYTES = 9.5 * 1024 * 1024;
 export function hdSize(width, height, maxPixels = HD_MAX_PIXELS) {

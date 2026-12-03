@@ -30,20 +30,20 @@ test('compression failure never returns the original and releases image memory',
 });
 
 import { compressHdImage, hdSize, HD_MAX_PIXELS } from '../image-preparation.js';
-test('HD images are capped at 30 megapixels, keep their shape and are never enlarged', async () => {
+test('HD images are capped at 25 megapixels, keep their shape and are never enlarged', async () => {
   const cases = [[8000, 6000], [6000, 9000], [20000, 3000], [12000, 2000], [3000, 2000], [6000, 5000]];
   for (const [width, height] of cases) {
     const env = environment(width, height, [4 * 1024 * 1024]);
     const output = await compressHdImage({}, env.options);
     const { width: w, height: h, quality } = env.encodings[0];
     assert.equal(output.type, 'image/jpeg'); assert.equal(quality, .95); assert.ok(env.closed());
-    assert.ok(w * h <= HD_MAX_PIXELS, `${width}x${height} -> ${w}x${h} is over 30 MP`);
+    assert.ok(w * h <= HD_MAX_PIXELS, `${width}x${height} -> ${w}x${h} is over 25 MP`);
     assert.ok(w <= width && h <= height, 'never enlarged');
-    if (width * height > HD_MAX_PIXELS) assert.ok(w * h > HD_MAX_PIXELS * .998, 'uses nearly all of the 30 MP');
+    if (width * height > HD_MAX_PIXELS) assert.ok(w * h > HD_MAX_PIXELS * .998, 'uses nearly all of the 25 MP');
     else assert.deepEqual([w, h], [width, height]);
     assert.ok(Math.abs(w / h - width / height) < .002, 'aspect ratio preserved');
   }
-  assert.deepEqual(hdSize(20000, 3000), { width: 14142, height: 2121 }, 'a wide pano keeps far more than 4000px');
+  assert.deepEqual(hdSize(20000, 3000), { width: 12910, height: 1936 }, 'a wide pano keeps far more than 4000px');
 });
 test('very detailed HD images lower quality, then size, to stay under 10 MB', async () => {
   const big = 12 * 1024 * 1024, ok = 8 * 1024 * 1024;
