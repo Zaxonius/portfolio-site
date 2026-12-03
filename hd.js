@@ -28,7 +28,7 @@
     const width = full.naturalWidth / devicePixelRatio, height = full.naturalHeight / devicePixelRatio;
     image.style.width = width + 'px'; image.style.height = height + 'px';
     view.classList.add('zoomed'); frame.setAttribute('aria-label', 'Fit photo to screen');
-    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden'; document.body.classList.add('hd-zoomed');
     // Centre small results; otherwise keep the clicked point under the pointer.
     frame.style.margin = `${Math.max(0, (innerHeight - height) / 2)}px ${Math.max(0, (innerWidth - width) / 2)}px`;
     view.scrollLeft = fx * width - event.clientX;
@@ -38,7 +38,7 @@
     zoomed = false; view.classList.remove('zoomed');
     image.style.width = image.style.height = frame.style.margin = '';
     image.sizes = fittedSizes; image.srcset = fittedSrcset; frame.setAttribute('aria-label', 'View at full resolution');
-    document.documentElement.style.overflow = '';
+    document.documentElement.style.overflow = ''; document.body.classList.remove('hd-zoomed');
   }
   // Drag to pan while zoomed; a click without dragging zooms out.
   let drag = null;

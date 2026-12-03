@@ -4,7 +4,9 @@
 .hd-frame img { display: block; max-width: 100%; max-height: calc(100vh - 190px); width: auto; height: auto; object-fit: contain; background: #111; }
 .hd-title { margin: 22px 0 0; font-size: clamp(1.1rem, 2.2vw, 1.6rem); text-align: center; }
 .hd-status { opacity: .7; font-size: .9rem; min-height: 1em; }
-/* Full resolution: the photo at its real size, pan by scrolling or dragging. */
+/* Full resolution: the photo at its real size, pan by scrolling or dragging.
+   The site's page fade puts a transform on <body>, which would trap the fixed viewer inside the header's height. */
+body.hd-zoomed { transform: none !important; }
 .hd-view.zoomed { position: fixed; inset: 0; z-index: 50; width: auto; max-width: none; margin: 0; display: block; overflow: auto; background: #000; animation: none; cursor: grab; }
 .hd-view.zoomed.dragging { cursor: grabbing; }
 .hd-view.zoomed .hd-frame { cursor: zoom-out; max-width: none; }
