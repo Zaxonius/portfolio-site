@@ -13,7 +13,8 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
     observer.observe(element);
   });
 }
-import { photoRows } from './photo-layout.js?v=9';
+import { photoRows } from './photo-layout.js?v=10';
+import { sampleColours, colourOrder, newLayoutSeed } from './photo-colour.js?v=1';
 const gallery = document.getElementById('photo-gallery');
 const galleryStatus = document.getElementById('gallery-status');
 const viewer = document.getElementById('photoViewer');
@@ -126,15 +127,23 @@ viewer.addEventListener('close', () => {
   viewerCards[viewerIndex]?.open.focus({ preventScroll: true });
   viewerClosing = false; viewerBusy = false; scheduleLayout();
 });
-let photoCards = [];
+let photoCards = [], layoutSeed = newLayoutSeed(), orderedWidth = 0;
+const MAX_ROWS = 8;
 function layoutPhotos() {
   if (viewer.open) return;
   const width = gallery.clientWidth;
   if (!width || !photoCards.length) return;
-  const rows = photoRows(photoCards.map(card => card.ratio), width, width < 600 ? 145 : 210);
+  const target = width < 600 ? 145 : 210;
+  // Arrange by colour for this width; only redo it if the width changes a lot (e.g. rotating a phone).
+  if (!orderedWidth || Math.abs(width - orderedWidth) / orderedWidth > 0.15) {
+    const order = colourOrder(photoCards, { width, target, gap: 18, maxRows: MAX_ROWS, seed: layoutSeed });
+    photoCards = order.map(i => photoCards[i]);
+    orderedWidth = width;
+  }
+  const rows = photoRows(photoCards.map(card => card.ratio), width, target);
   const fragment = document.createDocumentFragment();
   let index = 0;
-  for (const row of rows.slice(0, 8)) {
+  for (const row of rows.slice(0, MAX_ROWS)) {
     const element = document.createElement('div'); element.className = 'photo-row';
     for (const ratio of row.ratios) {
       const card = photoCards[index++];
@@ -153,11 +162,9 @@ async function loadPhotos() {
     if (!response.ok) throw new Error('Photo request failed');
     const photos = await response.json();
     if (!Array.isArray(photos)) throw new Error('Invalid photo response');
-    for (let i = photos.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [photos[i], photos[j]] = [photos[j], photos[i]];
-    }
-    photoCards = photos.map(photo => {
+    const samples = await sampleColours(photos);
+    layoutSeed = newLayoutSeed(); orderedWidth = 0;
+    photoCards = photos.map((photo, index) => {
       const figure = document.createElement('figure'); figure.className = 'photo-tile';
       const image = document.createElement('img'); image.alt = photo.description || 'Photograph by Keyte Hipkins'; image.loading = 'lazy'; image.decoding = 'async';
       const open = document.createElement('button'); open.type = 'button'; open.className = 'photo-open';
@@ -165,7 +172,7 @@ async function loadPhotos() {
       open.setAttribute('aria-haspopup', 'dialog'); open.setAttribute('aria-controls', 'photoViewer');
       open.append(image); figure.append(open);
       open.addEventListener('click', () => openPhoto(photo, open));
-      const card = { figure, image, open, photo, ratio: 1.5 };
+      const card = { figure, image, open, photo, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
       image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; scheduleLayout(); });
       image.src = photo.url.replace('/upload/', '/upload/w_800,q_auto,f_auto/');
       return card;

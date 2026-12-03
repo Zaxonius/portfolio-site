@@ -28,19 +28,65 @@ async function loadGallery() {
     if (custom) { document.getElementById('category-title').textContent = data.gallery.name; document.title = `${data.gallery.name} | Keyte Hipkins Photography`; }
     const photos = custom ? data.photos : data; if (!Array.isArray(photos)) throw new Error('Invalid gallery response');
     if (!photos.length) { status.textContent = 'New photographs are coming soon.'; return; }
-    for (let i = photos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [photos[i], photos[j]] = [photos[j], photos[i]]; }
-    container.replaceChildren();
-    const observer = 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.remove('reveal-pending'); observer.unobserve(entry.target); } }, { threshold: .05 }) : null;
-    for (const photo of photos) {
-      const div = document.createElement('div'); div.className = 'gallery-item';
-      const image = document.createElement('img'); image.src = photo.url.replace('/upload/', '/upload/w_500,q_auto,f_auto/'); image.alt = photo.description || (custom ? data.gallery.name : names[category]); image.loading = 'lazy';
-      const caption = document.createElement('p'); caption.textContent = photo.description || ''; div.append(image, caption); container.append(div);
-      if (observer) { div.classList.add('reveal-pending'); observer.observe(div); }
-    }
+    await renderGalleryRows(container, photos, custom ? data.gallery.name : names[category]);
   } catch {
     status.textContent = 'We couldn’t load the photographs. Please try again. ';
     const retry = document.createElement('button'); retry.textContent = 'Retry'; retry.addEventListener('click', loadGallery); status.append(retry);
   }
+}
+// Same justified, colour-blotched rows as the home page. Row height scales with the number of photos:
+// small galleries get big photos, large galleries get smaller ones.
+async function renderGalleryRows(container, photos, fallbackAlt) {
+  const [{ photoRows }, { sampleColours, colourOrder, newLayoutSeed }] = await Promise.all([
+    import('/photo-layout.js?v=10'), import('/photo-colour.js?v=1')
+  ]);
+  const samples = await sampleColours(photos);
+  const seed = newLayoutSeed(), gap = 18;
+  let cards = photos.map((photo, index) => {
+    const figure = document.createElement('figure'); figure.className = 'photo-tile';
+    const image = document.createElement('img'); image.alt = photo.description || fallbackAlt; image.loading = 'lazy'; image.decoding = 'async';
+    if (photo.description) figure.title = photo.description;
+    figure.append(image);
+    const card = { figure, image, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
+    image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; schedule(); });
+    image.src = photo.url.replace('/upload/', '/upload/w_1200,q_auto,f_auto/');
+    return card;
+  });
+  const targetHeight = width => {
+    const base = width < 600 ? 150 : 250;
+    const scale = Math.min(2, Math.max(0.7, (24 / cards.length) ** 0.4));
+    return Math.round(Math.min(base * scale, window.innerHeight * 0.75));
+  };
+  container.classList.add('photo-rows');
+  container.replaceChildren();
+  const observer = 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.remove('reveal-pending'); observer.unobserve(entry.target); } }, { threshold: .05 }) : null;
+  if (observer) for (const card of cards) { card.figure.classList.add('reveal-pending'); observer.observe(card.figure); }
+  let orderedWidth = 0, frame;
+  function layout() {
+    const width = container.clientWidth;
+    if (!width) return;
+    const target = targetHeight(width);
+    if (!orderedWidth || Math.abs(width - orderedWidth) / orderedWidth > 0.15) {
+      cards = colourOrder(cards, { width, target, gap, seed }).map(i => cards[i]);
+      orderedWidth = width;
+    }
+    const fragment = document.createDocumentFragment();
+    let index = 0;
+    for (const row of photoRows(cards.map(card => card.ratio), width, target, gap)) {
+      const element = document.createElement('div'); element.className = 'photo-row';
+      for (const ratio of row.ratios) {
+        const card = cards[index++];
+        card.figure.style.width = `${ratio * row.height}px`;
+        card.image.style.height = `${row.height}px`;
+        element.append(card.figure);
+      }
+      fragment.append(element);
+    }
+    container.replaceChildren(fragment);
+  }
+  function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(layout); }
+  new ResizeObserver(schedule).observe(container);
+  layout();
 }
 loadGallery();
