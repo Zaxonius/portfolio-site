@@ -1,5 +1,5 @@
 import { publishBatch, applyPhotoChanges, deletePhotos } from './photo-management.js?v=9';
-import { compressImage, compressHdImage } from './image-preparation.js?v=7';
+import { compressImage, compressHdImage } from './image-preparation.js?v=8';
 const config = window.PORTFOLIO_CONFIG;
 const $ = id => document.getElementById(id);
 let token = sessionStorage.getItem('portfolio-session') || '';
@@ -251,7 +251,7 @@ $('copyGalleryLink').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('galleryLink').href); message('galleryStatus', 'Link copied.'); }
   catch { message('galleryStatus', 'Copy the link shown above.'); }
 });
-// HD images: one photo, resized to 4000px on the long edge, shown alone at its own unlisted link.
+// HD images: one photo, capped at 30 megapixels, shown alone at its own unlisted link.
 let hdBusy = false, hdImages = [], hdUploaded = null; // hdUploaded keeps a finished upload so a retry (e.g. new title) doesn't upload again
 const slugFor = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const megabytes = bytes => (bytes / 1024 / 1024).toFixed(1) + ' MB';

@@ -48,7 +48,11 @@ export async function hdImageRoute({ request, path, env, reply, jsonBody, valida
     upload.set('upload_preset', env.CLOUDINARY_UPLOAD_PRESET);
     const response = await fetch(`https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body: upload });
     const data = await response.json();
-    if (!response.ok || !data.secure_url) return reply({ error: 'Image storage could not complete the upload. Please try again.' }, 502);
+    if (!response.ok || !data.secure_url) {
+      // Pass Cloudinary's reason through (e.g. a plan's megapixel or file-size limit) so it can be acted on.
+      const reason = typeof data?.error?.message === 'string' ? data.error.message.slice(0, 300) : '';
+      return reply({ error: reason ? `Image storage rejected the upload: ${reason}` : 'Image storage could not complete the upload. Please try again.' }, 502);
+    }
     return reply({ url: data.secure_url, width: data.width, height: data.height, bytes: data.bytes }, 201);
   }
   if (match && request.method === 'DELETE') {

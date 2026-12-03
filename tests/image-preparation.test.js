@@ -29,21 +29,29 @@ test('compression failure never returns the original and releases image memory',
   const env = environment(8000, 6000, [300000]); await assert.rejects(compressImage({}, env.options), /Could not compress/); assert.ok(env.closed());
 });
 
-import { compressHdImage } from '../image-preparation.js';
-test('HD images are limited to 4000px on the long edge at high quality', async () => {
-  for (const [width, height, expected] of [[8000, 6000, [4000, 3000]], [6000, 9000, [2667, 4000]], [3000, 2000, [3000, 2000]]]) {
+import { compressHdImage, hdSize, HD_MAX_PIXELS } from '../image-preparation.js';
+test('HD images are capped at 30 megapixels, keep their shape and are never enlarged', async () => {
+  const cases = [[8000, 6000], [6000, 9000], [20000, 3000], [12000, 2000], [3000, 2000], [6000, 5000]];
+  for (const [width, height] of cases) {
     const env = environment(width, height, [4 * 1024 * 1024]);
     const output = await compressHdImage({}, env.options);
-    assert.equal(output.type, 'image/jpeg');
-    assert.deepEqual(env.encodings[0], { width: expected[0], height: expected[1], type: 'image/jpeg', quality: .95 }); assert.ok(env.closed());
+    const { width: w, height: h, quality } = env.encodings[0];
+    assert.equal(output.type, 'image/jpeg'); assert.equal(quality, .95); assert.ok(env.closed());
+    assert.ok(w * h <= HD_MAX_PIXELS, `${width}x${height} -> ${w}x${h} is over 30 MP`);
+    assert.ok(w <= width && h <= height, 'never enlarged');
+    if (width * height > HD_MAX_PIXELS) assert.ok(w * h > HD_MAX_PIXELS * .998, 'uses nearly all of the 30 MP');
+    else assert.deepEqual([w, h], [width, height]);
+    assert.ok(Math.abs(w / h - width / height) < .002, 'aspect ratio preserved');
   }
+  assert.deepEqual(hdSize(20000, 3000), { width: 14142, height: 2121 }, 'a wide pano keeps far more than 4000px');
 });
 test('very detailed HD images lower quality, then size, to stay under 10 MB', async () => {
   const big = 12 * 1024 * 1024, ok = 8 * 1024 * 1024;
   const env = environment(8000, 6000, [big, big, big, big, big, ok]);
   const output = await compressHdImage({}, env.options);
   assert.equal(output.size, ok); assert.deepEqual(env.encodings.map(e => e.quality).slice(0, 5), [.95, .92, .88, .84, .8]);
-  assert.equal(env.encodings[5].width, 3600);
+  const first = env.encodings[0], second = env.encodings[5];
+  assert.ok(second.width * second.height < first.width * first.height * .82);
   const hopeless = environment(8000, 6000, [big]);
   await assert.rejects(compressHdImage({}, hopeless.options), /under 10 MB/); assert.ok(hopeless.closed());
 });

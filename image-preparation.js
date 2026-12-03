@@ -38,23 +38,29 @@ function halvedSource(image, targetWidth, makeCanvas) {
   }
   return source;
 }
-// HD images: up to 4000px on the long edge (never enlarged), high JPEG quality,
-// stepping quality then size down only if needed to stay under Cloudinary's 10 MB limit.
-export const HD_LONG_EDGE = 4000;
+// HD images: capped at 30 megapixels in total (never enlarged), so panoramas keep their height
+// instead of being limited by their long edge. High JPEG quality, stepping quality then size down
+// only if needed to stay under Cloudinary's 10 MB file limit.
+export const HD_MAX_PIXELS = 30_000_000;
+export const HD_MIN_PIXELS = 12_000_000;
 export const HD_MAX_BYTES = 9.5 * 1024 * 1024;
+export function hdSize(width, height, maxPixels = HD_MAX_PIXELS) {
+  const scale = Math.min(1, Math.sqrt(maxPixels / (width * height)));
+  let w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+  while (w * h > maxPixels) { if (w >= h) w--; else h--; } // rounding must never go over the cap
+  return { width: w, height: h };
+}
 export async function compressHdImage(file, { decode = createImageBitmap, makeCanvas = () => document.createElement('canvas') } = {}) {
   const image = await decode(file);
   try {
     const canvas = makeCanvas();
     const context = canvas.getContext('2d');
     if (!context || !image.width || !image.height) throw new Error('Could not read this image.');
-    const longEdge = Math.max(image.width, image.height);
-    let edge = Math.min(HD_LONG_EDGE, longEdge);
-    const minimumEdge = Math.min(edge, 2500);
+    let pixels = Math.min(HD_MAX_PIXELS, image.width * image.height);
+    const minimumPixels = Math.min(pixels, HD_MIN_PIXELS);
     while (true) {
-      const scale = Math.min(1, edge / longEdge);
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const size = hdSize(image.width, image.height, pixels);
+      canvas.width = size.width; canvas.height = size.height;
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
       context.fillStyle = '#ffffff';
@@ -64,8 +70,8 @@ export async function compressHdImage(file, { decode = createImageBitmap, makeCa
         const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Could not compress this image.')), 'image/jpeg', quality));
         if (blob.size <= HD_MAX_BYTES) return blob;
       }
-      if (edge <= minimumEdge) break;
-      edge = Math.max(minimumEdge, Math.floor(edge * .9));
+      if (pixels <= minimumPixels) break;
+      pixels = Math.max(minimumPixels, Math.floor(pixels * .81)); // about 10% less on each side
     }
     throw new Error('Could not compress this image to under 10 MB.');
   } finally { image.close(); }

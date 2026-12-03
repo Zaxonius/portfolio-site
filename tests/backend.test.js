@@ -161,5 +161,8 @@ test('HD uploads require a signed-in admin and a JPEG under 10 MB', async () => 
   try {
     const response = await upload(new File([new Uint8Array(3 * 1024 * 1024)], 'a.jpg', { type: 'image/jpeg' }));
     assert.equal(response.status, 201); assert.equal((await response.json()).width, 4000);
+    globalThis.fetch = async () => Response.json({ error: { message: 'Image exceeds maximum megapixels' } }, { status: 400 });
+    const rejected = await upload(new File([new Uint8Array(1024)], 'a.jpg', { type: 'image/jpeg' }));
+    assert.equal(rejected.status, 502); assert.match((await rejected.json()).error, /maximum megapixels/);
   } finally { globalThis.fetch = originalFetch; }
 });

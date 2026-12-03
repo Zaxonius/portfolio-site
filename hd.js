@@ -7,11 +7,12 @@
   document.getElementById('hd-title').textContent = data.title;
   image.alt = data.title;
   // Fitted view: the browser picks the copy that matches the screen's real pixel density, up to the
-  // untouched original, so it is never stretched. Smaller copies only for smaller screens.
+  // copy that covers it, so it is never stretched. Smaller copies only for smaller screens.
   const sized = width => data.url.replace('/upload/', `/upload/w_${width},c_limit,q_90/`);
-  const fittedSrcset = `${sized(1280)} 1280w, ${sized(2048)} 2048w, ${sized(3000)} 3000w, ${data.url} 4000w`;
+  // Originals can be up to 30 MP (e.g. 14000px wide for a panorama); c_limit never enlarges.
+  const fittedSrcset = [1280, 2048, 3000, 4500, 6000].map(w => `${sized(w)} ${w}w`).join(', ');
   const fittedSizes = '(max-width: 600px) 94vw, min(90vw, 1800px)';
-  image.sizes = fittedSizes; image.srcset = fittedSrcset; image.src = data.url;
+  image.sizes = fittedSizes; image.srcset = fittedSrcset; image.src = sized(2048);
   let original = null, zoomed = false;
   const loadOriginal = () => original ??= new Promise(resolve => { const full = new Image(); full.onload = () => resolve(full); full.onerror = () => resolve(null); full.src = data.url; });
   image.addEventListener('load', () => { if (!zoomed) setTimeout(loadOriginal, 1200); }, { once: true });
