@@ -6,27 +6,23 @@
   if (!data || !data.url) { status.textContent = 'This photograph could not be found.'; frame.hidden = true; return; }
   document.getElementById('hd-title').textContent = data.title;
   image.alt = data.title;
-  // Fitted view: the browser picks the copy that matches the screen's real pixel density, up to the
-  // copy that covers it, so it is never stretched. Smaller copies only for smaller screens.
-  const sized = width => data.url.replace('/upload/', `/upload/w_${width},c_limit,q_92/`);
-  // Originals can be up to 30 MP (e.g. 14000px wide for a panorama); c_limit never enlarges.
-  const fittedSrcset = [1280, 2048, 3000, 4500, 6000].map(w => `${sized(w)} ${w}w`).join(', ');
-  // Ask for ~1.5x the displayed size: a larger copy scaled down by the browser looks crisper.
-  const fittedSizes = '(max-width: 600px) 144vw, min(144vw, 4500px)';
-  image.sizes = fittedSizes; image.srcset = fittedSrcset; image.src = sized(2048);
+  // Both views show the exact uploaded file, untouched: no resized or re-compressed copies, which can
+  // look blotchy in smooth skies and gradients. The browser scales it to fit; zoom is instant.
   if (!matchMedia('(any-hover: hover)').matches) document.getElementById('hd-hint-text').textContent = 'Tap to view full resolution';
-  image.addEventListener('load', () => frame.classList.add('ready'), { once: true });
-  let original = null, zoomed = false;
-  const loadOriginal = () => original ??= new Promise(resolve => { const full = new Image(); full.onload = () => resolve(full); full.onerror = () => resolve(null); full.src = data.url; });
-  image.addEventListener('load', () => { if (!zoomed) setTimeout(loadOriginal, 1200); }, { once: true });
+  status.textContent = 'Loading full-quality photo…';
+  const original = new Promise(resolve => {
+    image.addEventListener('load', () => { frame.classList.add('ready'); status.textContent = ''; resolve(image); }, { once: true });
+    image.addEventListener('error', () => { status.textContent = 'Could not load this photograph. Please refresh.'; resolve(null); }, { once: true });
+  });
+  image.src = data.url;
+  let zoomed = false;
+  const loadOriginal = () => original;
   async function zoomIn(event) {
     const box = image.getBoundingClientRect();
     const fx = (event.clientX - box.left) / box.width, fy = (event.clientY - box.top) / box.height;
-    status.textContent = 'Loading full resolution…';
     const full = await loadOriginal();
-    status.textContent = '';
     if (!full) { status.textContent = 'Could not load the full-resolution photo.'; return; }
-    zoomed = true; image.removeAttribute('srcset'); image.removeAttribute('sizes'); image.src = data.url;
+    zoomed = true;
     // One photo pixel per screen pixel: on a 125%/150%/200% display, divide by the pixel ratio so the
     // browser doesn't stretch it.
     const width = full.naturalWidth / devicePixelRatio, height = full.naturalHeight / devicePixelRatio;
@@ -41,7 +37,7 @@
   function zoomOut() {
     zoomed = false; view.classList.remove('zoomed');
     image.style.width = image.style.height = frame.style.margin = '';
-    image.sizes = fittedSizes; image.srcset = fittedSrcset; frame.setAttribute('aria-label', 'View at full resolution');
+    frame.setAttribute('aria-label', 'View at full resolution');
     document.documentElement.style.overflow = ''; document.body.classList.remove('hd-zoomed');
   }
   // Drag to pan while zoomed; a click without dragging zooms out.
