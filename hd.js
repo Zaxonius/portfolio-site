@@ -16,6 +16,23 @@
   });
   image.src = data.url;
   let zoomed = false;
+  // Save image: download the exact original file under the photo's title.
+  const save = document.getElementById('hd-save'), saveText = document.getElementById('hd-save-text');
+  const fileName = (data.title.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'photograph') + '.jpg';
+  original.then(loaded => { if (loaded) save.hidden = false; });
+  save.addEventListener('click', async () => {
+    save.disabled = true; saveText.textContent = 'Saving…';
+    try {
+      const response = await fetch(data.url);
+      if (!response.ok) throw new Error('download failed');
+      const blobUrl = URL.createObjectURL(await response.blob());
+      const link = Object.assign(document.createElement('a'), { href: blobUrl, download: fileName });
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch {
+      window.open(data.url, '_blank', 'noopener'); // fallback: open the original to save from there
+    } finally { save.disabled = false; saveText.textContent = 'Save image'; }
+  });
   const exit = document.getElementById('hd-exit');
   exit.addEventListener('click', () => { if (zoomed) zoomOut(); });
   const loadOriginal = () => original;
