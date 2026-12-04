@@ -371,6 +371,9 @@ figure.photo-tile.loaded img { opacity: 1; transform: none; }
 html.scroll-motion figure.photo-tile img { scale: 1.15; will-change: translate; }
 /* The portrait is shown whole: no parallax zoom, so nothing (like the top of the hair) is cropped. */
 html.scroll-motion .portrait.photo-tile img { scale: none; translate: none; }
+/* The portrait does not react to hover (no lift, shadow or brightening). */
+html.has-mouse figure.portrait.photo-tile.loaded:hover { scale: none; box-shadow: none; z-index: auto; }
+html.has-mouse figure.portrait.photo-tile.loaded:hover img { filter: none; }
 html.scroll-motion .homepage .hero .portrait, html.scroll-motion .homepage .hero .intro-text { will-change: translate, opacity; }
 @media (prefers-reduced-motion: reduce) { figure.photo-tile.reveal-pending { clip-path: none; } .scroll-progress { display: none; } }
 /* Cursor light (scroll-motion.js sets --mx/--my): a barely brighter copy of the same business-card
