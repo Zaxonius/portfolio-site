@@ -346,7 +346,8 @@ body.fade-out { opacity: 0; }
 /* Photo tiles (homepage and galleries): fade in once loaded, slide up as they scroll into view,
    gentle zoom on hover. */
 figure.photo-tile { overflow: hidden; background: #0c0c0c; transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); }
-figure.photo-tile.reveal-pending { opacity: 0; transform: translateY(26px); }
+figure.photo-tile { clip-path: inset(0); transition: opacity 1s var(--ease-out), transform 1.1s var(--ease-out), clip-path 1.2s var(--ease-out); }
+figure.photo-tile.reveal-pending { opacity: 0; transform: translateY(60px) scale(.94); clip-path: inset(18% 0 0 0); }
 figure.photo-tile img { opacity: 0; transform: scale(1.04); transition: opacity .8s var(--ease-out), transform 1.2s var(--ease-out), filter .5s var(--ease-out); }
 figure.photo-tile.loaded img { opacity: 1; transform: none; }
 @media (hover: hover) { figure.photo-tile.loaded:hover img { transform: scale(1.035); filter: brightness(1.07); transition: transform .7s var(--ease-out), filter .5s var(--ease-out); } }
@@ -356,3 +357,9 @@ figure.photo-tile.loaded img { opacity: 1; transform: none; }
   figure.photo-tile.reveal-pending { opacity: 1; transform: none; }
   figure.photo-tile img, figure.photo-tile.loaded:hover img { opacity: 1; transform: none; }
 }
+/* Scroll-linked motion (scroll-motion.js): progress line, hero drift, photo parallax. */
+.scroll-progress { position: fixed; top: 0; left: 0; z-index: 50; width: 100%; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,.35), #fff); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.scroll-progress.active { opacity: .85; }
+html.scroll-motion figure.photo-tile img { scale: 1.15; will-change: translate; }
+html.scroll-motion .homepage .hero .portrait, html.scroll-motion .homepage .hero .intro-text { will-change: translate, opacity; }
+@media (prefers-reduced-motion: reduce) { figure.photo-tile.reveal-pending { clip-path: none; } .scroll-progress { display: none; } }
