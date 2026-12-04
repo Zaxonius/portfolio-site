@@ -352,21 +352,25 @@ figure.photo-tile.reveal-pending { opacity: 0; transform: translateY(60px) scale
 figure.photo-tile img { opacity: 0; transform: scale(1.04); transition: opacity .8s var(--ease-out), transform 1.2s var(--ease-out), filter .5s var(--ease-out); }
 figure.photo-tile.loaded img { opacity: 1; transform: none; }
 /* Hover: the photo lifts towards you and brightens. */
-@media (hover: hover) {
-  figure.photo-tile.loaded:hover { z-index: 2; scale: 1.045; box-shadow: 0 22px 48px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08); }
-  figure.photo-tile.loaded:hover img { filter: brightness(1.14) saturate(1.08); }
+/* html.has-mouse is set by scroll-motion.js once a real mouse moves (touchscreen laptops report
+   "no hover" to CSS even when a mouse is in use, so a media query is not reliable). */
+@media all {
+  html.has-mouse figure.photo-tile.loaded:hover { z-index: 2; scale: 1.045; box-shadow: 0 22px 48px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08); }
+  html.has-mouse figure.photo-tile.loaded:hover img { filter: brightness(1.14) saturate(1.08); }
 }
 @media (prefers-reduced-motion: reduce) {
   body, .gallery-title { animation: none; transition: none; }
   figure.photo-tile, figure.photo-tile img { transition: none; }
   figure.photo-tile.reveal-pending { opacity: 1; transform: none; }
   figure.photo-tile img, figure.photo-tile.loaded:hover img { opacity: 1; transform: none; }
-  figure.photo-tile.loaded:hover { scale: none; }
+  html.has-mouse figure.photo-tile.loaded:hover { scale: none; }
 }
 /* Scroll-linked motion (scroll-motion.js): progress line, hero drift, photo parallax. */
 .scroll-progress { position: fixed; top: 0; left: 0; z-index: 50; width: 100%; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,.35), #fff); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
 .scroll-progress.active { opacity: .85; }
 html.scroll-motion figure.photo-tile img { scale: 1.15; will-change: translate; }
+/* The portrait is shown whole: no parallax zoom, so nothing (like the top of the hair) is cropped. */
+html.scroll-motion .portrait.photo-tile img { scale: none; translate: none; }
 html.scroll-motion .homepage .hero .portrait, html.scroll-motion .homepage .hero .intro-text { will-change: translate, opacity; }
 @media (prefers-reduced-motion: reduce) { figure.photo-tile.reveal-pending { clip-path: none; } .scroll-progress { display: none; } }
 /* Cursor light (scroll-motion.js sets --mx/--my/--glow): the triangle pattern lights up around the

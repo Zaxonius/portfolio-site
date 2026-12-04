@@ -30,7 +30,7 @@
   const watched = new WeakSet();
   const watchTiles = () => {
     if (!watcher) return;
-    for (const tile of document.querySelectorAll('figure.photo-tile')) {
+    for (const tile of document.querySelectorAll('figure.photo-tile:not(.portrait)')) {
       if (watched.has(tile)) continue;
       watched.add(tile); watcher.observe(tile);
     }
@@ -76,9 +76,8 @@
 
 // Cursor light for the background (mouse / trackpad only).
 (() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const root = document.documentElement;
-  root.classList.add('pointer-fx');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Business-card gradient stops, left to right.
   const stops = [[70, 110, 230], [90, 130, 255], [170, 130, 190], [255, 150, 90]];
   let tx = -999, ty = -999, x = -999, y = -999, frame = 0;
@@ -94,6 +93,10 @@
   };
   addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    // A real mouse is in use: turn on hover effects (whatever CSS thinks the device supports).
+    root.classList.add('has-mouse');
+    if (reduced) return;
+    root.classList.add('pointer-fx');
     if (x === -999) { x = event.clientX; y = event.clientY; }
     tx = event.clientX; ty = event.clientY;
     root.classList.add('pointer-in');
