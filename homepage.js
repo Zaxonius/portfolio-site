@@ -16,6 +16,11 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
 import { photoRows } from './photo-layout.js?v=10';
 import { sampleColours, colourOrder, newLayoutSeed } from './photo-colour.js?v=1';
 const gallery = document.getElementById('photo-gallery');
+const portrait = document.getElementById('portrait');
+if (portrait) {
+  const shown = () => portrait.closest('figure').classList.add('loaded');
+  portrait.complete ? shown() : portrait.addEventListener('load', shown, { once: true });
+}
 const galleryStatus = document.getElementById('gallery-status');
 const viewer = document.getElementById('photoViewer');
 const viewerImage = document.getElementById('viewer-image');
@@ -165,7 +170,7 @@ function layoutPhotos() {
       const card = photoCards[index++];
       card.figure.style.width = `${ratio * row.height}px`;
       card.image.style.height = `${row.height}px`;
-      card.figure.style.transitionDelay = `${element.childElementCount * 70}ms`; // ripple across the row
+      card.figure.style.setProperty('--d', `${element.childElementCount * 70}ms`); // ripple across the row
       if (!card.image.getAttribute('src')) card.image.src = card.src; // download only once it is shown
       element.append(card.figure);
     }

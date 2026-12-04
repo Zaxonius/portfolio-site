@@ -79,7 +79,7 @@ async function renderGalleryRows(container, photos, fallbackAlt) {
         const card = cards[index++];
         card.figure.style.width = `${ratio * row.height}px`;
         card.image.style.height = `${row.height}px`;
-        card.figure.style.transitionDelay = `${element.childElementCount * 70}ms`; // ripple across the row
+        card.figure.style.setProperty('--d', `${element.childElementCount * 70}ms`); // ripple across the row
         element.append(card.figure);
       }
       fragment.append(element);

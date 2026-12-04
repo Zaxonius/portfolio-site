@@ -56,7 +56,6 @@
           el.style.translate = `0 ${(y * speed).toFixed(1)}px`;
           el.style.opacity = Math.max(0, 1 - p * fade).toFixed(3);
         }
-        hero.querySelector('.portrait')?.style.setProperty('scale', (1 - p * 0.08).toFixed(4));
         hero.dataset.out = p >= 1 ? '1' : '0';
       }
     }
@@ -73,4 +72,33 @@
   addEventListener('scroll', request, { passive: true });
   addEventListener('resize', request);
   request();
+})();
+
+// Cursor light for the background (mouse / trackpad only).
+(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const root = document.documentElement;
+  root.classList.add('pointer-fx');
+  // Business-card gradient stops, left to right.
+  const stops = [[70, 110, 230], [90, 130, 255], [170, 130, 190], [255, 150, 90]];
+  let tx = -999, ty = -999, x = -999, y = -999, frame = 0;
+  const step = () => {
+    // Ease towards the pointer so the light trails it smoothly.
+    x += (tx - x) * 0.16; y += (ty - y) * 0.16;
+    const t = Math.max(0, Math.min(0.999, x / innerWidth)) * (stops.length - 1), i = Math.floor(t), f = t - i;
+    const c = stops[i].map((v, j) => Math.round(v + (stops[i + 1][j] - v) * f));
+    root.style.setProperty('--mx', `${x.toFixed(1)}px`);
+    root.style.setProperty('--my', `${y.toFixed(1)}px`);
+    root.style.setProperty('--glow', `rgba(${c.join(',')}, .17)`);
+    frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(step) : 0;
+  };
+  addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    if (x === -999) { x = event.clientX; y = event.clientY; }
+    tx = event.clientX; ty = event.clientY;
+    root.classList.add('pointer-in');
+    if (!frame) frame = requestAnimationFrame(step);
+  }, { passive: true });
+  document.addEventListener('mouseout', event => { if (!event.relatedTarget) root.classList.remove('pointer-in'); });
+  addEventListener('blur', () => root.classList.remove('pointer-in'));
 })();
