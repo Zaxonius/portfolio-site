@@ -1,21 +1,21 @@
 // Standalone HD image page. The image details are written into the page by functions/[slug].js.
+// Hovering the photo magnifies the part under the pointer, drawn straight from the original file at
+// (at least) one photo pixel per screen pixel; moving the pointer pans around it.
 (() => {
   const data = JSON.parse(document.getElementById('hd-data').textContent || 'null');
-  const view = document.getElementById('hd-view'), frame = document.getElementById('hd-frame');
+  const frame = document.getElementById('hd-frame');
   const image = document.getElementById('hd-image'), status = document.getElementById('hd-status');
   if (!data || !data.url) { status.textContent = 'This photograph could not be found.'; frame.hidden = true; return; }
   document.getElementById('hd-title').textContent = data.title;
   image.alt = data.title;
-  // Both views show the exact uploaded file, untouched: no resized or re-compressed copies, which can
-  // look blotchy in smooth skies and gradients. The browser scales it to fit; zoom is instant.
-  if (!matchMedia('(any-hover: hover)').matches) document.getElementById('hd-hint-text').textContent = 'Tap to view full resolution';
+  // The exact uploaded file, untouched: no resized or re-compressed copies.
   status.textContent = 'Loading full-quality photo…';
   const original = new Promise(resolve => {
     image.addEventListener('load', () => { frame.classList.add('ready'); status.textContent = ''; resolve(image); }, { once: true });
     image.addEventListener('error', () => { status.textContent = 'Could not load this photograph. Please refresh.'; resolve(null); }, { once: true });
   });
   image.src = data.url;
-  let zoomed = false;
+
   // Save image: download the exact original file under the photo's title.
   const save = document.getElementById('hd-save'), saveText = document.getElementById('hd-save-text');
   const fileName = (data.title.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'photograph') + '.jpg';
@@ -33,50 +33,63 @@
       window.open(data.url, '_blank', 'noopener'); // fallback: open the original to save from there
     } finally { save.disabled = false; saveText.textContent = 'Save image'; }
   });
-  const exit = document.getElementById('hd-exit');
-  exit.addEventListener('click', () => { if (zoomed) zoomOut(); });
-  const loadOriginal = () => original;
-  async function zoomIn(event) {
+
+  // ---- Hover magnifier ----
+  const hint = document.getElementById('hd-hint-text');
+  const lens = document.createElement('div');
+  lens.className = 'hd-zoom'; lens.setAttribute('aria-hidden', 'true');
+  lens.style.backgroundImage = `url("${data.url.split('"').join('%22')}")`;
+  frame.append(lens);
+  let usingMouse = false;
+  let target = { x: .5, y: .5, z: 1 }, now = { x: .5, y: .5, z: 1 }, inside = false, frameId = 0, last = 0;
+  const fullZoom = () => {
+    // How much bigger than shown the photo is at one photo pixel per screen pixel (never less than 2x).
     const box = image.getBoundingClientRect();
-    const fx = (event.clientX - box.left) / box.width, fy = (event.clientY - box.top) / box.height;
-    const full = await loadOriginal();
-    if (!full) { status.textContent = 'Could not load the full-resolution photo.'; return; }
-    zoomed = true;
-    // One photo pixel per screen pixel: on a 125%/150%/200% display, divide by the pixel ratio so the
-    // browser doesn't stretch it.
-    const width = full.naturalWidth / devicePixelRatio, height = full.naturalHeight / devicePixelRatio;
-    image.style.width = width + 'px'; image.style.height = height + 'px';
-    view.classList.add('zoomed'); frame.setAttribute('aria-label', 'Fit photo to screen');
-    document.documentElement.style.overflow = 'hidden'; document.body.classList.add('hd-zoomed');
-    exit.hidden = false; exit.focus({ preventScroll: true });
-    // Centre small results; otherwise keep the clicked point under the pointer.
-    frame.style.margin = `${Math.max(0, (innerHeight - height) / 2)}px ${Math.max(0, (innerWidth - width) / 2)}px`;
-    view.scrollLeft = fx * width - event.clientX;
-    view.scrollTop = fy * height - event.clientY;
+    return Math.max(2, Math.min(12, image.naturalWidth / devicePixelRatio / box.width));
+  };
+  function draw() {
+    const box = image.getBoundingClientRect();
+    const w = box.width * now.z, h = box.height * now.z;
+    // Keep the photo point under the pointer fixed while zoomed.
+    const px = target.px ?? box.width / 2, py = target.py ?? box.height / 2;
+    lens.style.backgroundSize = `${w.toFixed(1)}px ${h.toFixed(1)}px`;
+    lens.style.backgroundPosition = `${(px - now.x * w).toFixed(1)}px ${(py - now.y * h).toFixed(1)}px`;
+    lens.style.opacity = Math.min(1, (now.z - 1) * 2).toFixed(3);
   }
-  function zoomOut() {
-    zoomed = false; view.classList.remove('zoomed');
-    image.style.width = image.style.height = frame.style.margin = '';
-    frame.setAttribute('aria-label', 'View at full resolution');
-    document.documentElement.style.overflow = ''; document.body.classList.remove('hd-zoomed');
-    exit.hidden = true; frame.focus({ preventScroll: true });
+  function step(time) {
+    const dt = Math.min(64, time - (last || time)); last = time;
+    const k = 1 - Math.pow(1 - 0.22, dt / 16.67 || 1);
+    now.x += (target.x - now.x) * k; now.y += (target.y - now.y) * k; now.z += (target.z - now.z) * k;
+    draw();
+    const settled = Math.abs(target.x - now.x) + Math.abs(target.y - now.y) < 0.0005 && Math.abs(target.z - now.z) < 0.002;
+    if (settled) { now = { ...target }; draw(); frameId = 0; last = 0; frame.classList.toggle('magnifying', inside); }
+    else frameId = requestAnimationFrame(step);
   }
-  // Drag to pan while zoomed; a click without dragging zooms out.
-  let drag = null;
-  view.addEventListener('pointerdown', event => { if (zoomed && event.button === 0) drag = { x: event.clientX, y: event.clientY, left: view.scrollLeft, top: view.scrollTop, moved: false }; });
-  view.addEventListener('pointermove', event => {
-    if (!drag) return;
-    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; view.classList.add('dragging'); }
-    view.scrollLeft = drag.left - dx; view.scrollTop = drag.top - dy;
+  const kick = () => { if (!frameId) frameId = requestAnimationFrame(step); };
+  function aim(event) {
+    const box = image.getBoundingClientRect();
+    const px = Math.max(0, Math.min(box.width, event.clientX - box.left)), py = Math.max(0, Math.min(box.height, event.clientY - box.top));
+    target.px = px; target.py = py; target.x = px / box.width; target.y = py / box.height;
+  }
+  frame.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    if (!frame.classList.contains('ready')) return;
+    aim(event);
+    if (!inside) { now.x = target.x; now.y = target.y; }
+    inside = true; target.z = fullZoom(); frame.classList.add('magnifying'); kick();
   });
-  const endDrag = () => { view.classList.remove('dragging'); setTimeout(() => { drag = null; }); };
-  view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
-  frame.addEventListener('click', event => {
-    if (drag?.moved) return;
-    if (zoomed) zoomOut();
-    else if (event.detail === 0) zoomIn({ clientX: innerWidth / 2, clientY: innerHeight / 2 }); // keyboard
-    else zoomIn(event);
+  frame.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    if (!usingMouse) { usingMouse = true; hint.textContent = 'Hover to zoom in'; }
+    if (!frame.classList.contains('ready')) return;
+    aim(event);
+    if (!inside) { inside = true; now.x = target.x; now.y = target.y; target.z = fullZoom(); frame.classList.add('magnifying'); }
+    kick();
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && zoomed) zoomOut(); });
+  frame.addEventListener('pointerleave', () => { inside = false; target.z = 1; kick(); });
+  // Touch screens: no hover, so suggest pinch-zooming instead (until a mouse shows up).
+  if (!matchMedia('(any-hover: hover)').matches) hint.textContent = 'Pinch to zoom in';
+  addEventListener('pointermove', event => {
+    if (!usingMouse && (event.pointerType === 'mouse' || event.pointerType === 'pen')) { usingMouse = true; hint.textContent = 'Hover to zoom in'; }
+  }, { passive: true });
 })();

@@ -512,3 +512,25 @@ html.scroll-motion .video-card:nth-child(n+5) { animation-delay: .55s; }
 .simple-links.scroll-reveal.is-visible > :nth-child(2) { transition-delay: .1s; }
 .simple-links.scroll-reveal.is-visible > :nth-child(3) { transition-delay: .2s; }
 @media (prefers-reduced-motion: reduce) { .simple-links.scroll-reveal > * { opacity: 1; translate: none; transition: none; } }
+/* ===== PHOTO VIEWER (home page and private galleries) ===== */
+.dialog-close svg { width: 16px; height: 16px; }
+.photo-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.photo-viewer-open { overflow: hidden; scrollbar-gutter: stable; }
+.photo-viewer { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 64px 5% 28px; border: 0; background: #000; color: #fff; }
+.photo-viewer::backdrop { background: #000; animation: photo-backdrop-in .3s ease both; }
+@keyframes photo-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .photo-viewer::backdrop { animation: none; } }
+.viewer-close { position: absolute; top: 18px; right: 5%; width: 40px; height: 40px; }
+.viewer-content { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; height: 100%; margin: 0; }
+.viewer-content img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.viewer-content figcaption { flex: none; width: 100%; max-width: 800px; max-height: 25dvh; overflow-y: auto; color: #bbb; font-size: .9rem; line-height: 1.6; text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+.viewer-content figcaption[hidden] { display: none; }
+@media (max-width: 600px) { .photo-viewer { padding: 64px 18px 24px; } .viewer-close { right: 18px; } .viewer-content { gap: 16px; } }
+@media (prefers-reduced-motion: reduce) { .photo-open img { transition: none; } }
+.viewer-arrow { position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; font-size: 1.2rem; }
+.viewer-arrow:disabled { opacity: .25; cursor: default; }
+.viewer-previous { left: 16px; }
+.viewer-next { right: 16px; }
+.photo-viewer.is-closing::backdrop { animation: photo-backdrop-out .36s ease forwards; }
+@keyframes photo-backdrop-out { to { opacity: 0; } }
+@media (max-width: 600px) { .viewer-arrow { top: 18px; width: 40px; height: 40px; } .viewer-previous { left: 18px; } .viewer-next { left: 70px; right: auto; } }

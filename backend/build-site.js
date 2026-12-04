@@ -1,6 +1,6 @@
 import { cp, mkdir, writeFile, rm } from 'node:fs/promises';
 await mkdir('dist', { recursive: true });
-for (const file of ['index.html', 'work.html', 'work.css', 'work.js', 'work-profile.js', 'contact.js', 'gallery.html', 'hd.html', 'hd.css', 'hd.js', 'admin.html', 'style.css', 'script.js', 'homepage.css', 'homepage.js', 'photo-layout.js', 'photo-colour.js', 'scroll-motion.js', 'work-videos.js', 'admin.css', 'admin.js', 'photo-management.js', 'image-preparation.js', 'config.js']) await cp(file, `dist/${file}`);
+for (const file of ['index.html', 'work.html', 'work.css', 'work.js', 'work-profile.js', 'contact.js', 'gallery.html', 'hd.html', 'hd.css', 'hd.js', 'admin.html', 'style.css', 'script.js', 'homepage.css', 'homepage.js', 'photo-layout.js', 'photo-colour.js', 'photo-viewer.js', 'scroll-motion.js', 'work-videos.js', 'admin.css', 'admin.js', 'photo-management.js', 'image-preparation.js', 'config.js']) await cp(file, `dist/${file}`);
 await cp('images', 'dist/images', { recursive: true });
 await cp('admin.css', 'dist/admin-black-v3.css');
 await cp('admin.css', 'dist/admin-black-v4.css');

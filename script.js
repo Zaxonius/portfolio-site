@@ -37,17 +37,21 @@ async function loadGallery() {
 // Same justified, colour-blotched rows as the home page. Row height scales with the number of photos:
 // small galleries get big photos, large galleries get smaller ones.
 async function renderGalleryRows(container, photos, fallbackAlt) {
-  const [{ photoRows }, { sampleColours, colourOrder, newLayoutSeed }] = await Promise.all([
-    import('/photo-layout.js?v=10'), import('/photo-colour.js?v=1')
+  const [{ photoRows }, { sampleColours, colourOrder, newLayoutSeed }, { createPhotoViewer }] = await Promise.all([
+    import('/photo-layout.js?v=10'), import('/photo-colour.js?v=1'), import('/photo-viewer.js?v=1')
   ]);
+  const photoViewer = createPhotoViewer({ getCards: () => cards, onClose: () => schedule() });
   const samples = await sampleColours(photos);
   const seed = newLayoutSeed(), gap = 18;
   let cards = photos.map((photo, index) => {
     const figure = document.createElement('figure'); figure.className = 'photo-tile';
     const image = document.createElement('img'); image.alt = photo.description || fallbackAlt; image.loading = 'lazy'; image.decoding = 'async';
-    if (photo.description) figure.title = photo.description;
-    figure.append(image);
-    const card = { figure, image, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
+    const open = document.createElement('button'); open.type = 'button'; open.className = 'photo-open';
+    open.setAttribute('aria-label', photo.description ? 'Enlarge photograph: ' + photo.description : 'Enlarge photograph');
+    open.setAttribute('aria-haspopup', 'dialog'); open.setAttribute('aria-controls', 'photoViewer');
+    open.append(image); figure.append(open);
+    open.addEventListener('click', () => photoViewer.open(open));
+    const card = { figure, image, open, photo, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
     image.addEventListener('load', () => { const ratio = image.naturalWidth / image.naturalHeight; figure.classList.add('loaded'); if (Math.abs(ratio - card.ratio) / card.ratio > 0.01) { card.ratio = ratio; schedule(); } });
     image.src = photo.url.replace('/upload/', '/upload/w_1200,q_auto,f_auto/');
     return card;
@@ -64,6 +68,7 @@ async function renderGalleryRows(container, photos, fallbackAlt) {
   if (observer) for (const card of cards) { card.figure.classList.add('reveal-pending'); observer.observe(card.figure); }
   let orderedWidth = 0, frame;
   function layout() {
+    if (photoViewer.isOpen()) return; // keep tiles still while a photo is open, so it can close back into place
     const width = container.clientWidth;
     if (!width) return;
     const target = targetHeight(width);

@@ -6,8 +6,8 @@
     <title>Photograph | Keyte Hipkins Photography</title>
     <meta name="robots" content="noindex,nofollow">
     <link rel="icon" type="image/svg+xml" href="/images/khfavicon.svg?v=1">
-    <link rel="stylesheet" href="/style.css?v=34">
-    <link rel="stylesheet" href="/hd.css?v=7">
+    <link rel="stylesheet" href="/style.css?v=35">
+    <link rel="stylesheet" href="/hd.css?v=8">
 </head>
 <body>
     <header class="topbar">
@@ -15,17 +15,16 @@
         <a href="/" aria-label="Keyte Hipkins home"><img src="/images/khlogo.svg?v=1" data-logo class="logo-mark" alt="" width="40" height="40"></a>
     </header>
     <main class="hd-view" id="hd-view">
-        <button type="button" class="hd-frame" id="hd-frame" aria-label="View at full resolution">
+        <div class="hd-frame" id="hd-frame">
             <img id="hd-image" alt="" decoding="async" fetchpriority="high">
-            <span class="hd-hint" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg><span id="hd-hint-text">Click to view full resolution</span></span>
-        </button>
+            <span class="hd-hint" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3M7 5v4M5 7h4"/></svg><span id="hd-hint-text">Hover to zoom in</span></span>
+        </div>
         <h1 id="hd-title" class="hd-title"></h1>
         <div class="hd-actions"><button type="button" class="hd-save" id="hd-save" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg><span id="hd-save-text">Save image</span></button></div>
         <p id="hd-status" class="hd-status" role="status"></p>
     </main>
-    <button type="button" class="hd-exit" id="hd-exit" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 2.5v4h-4M9.5 13.5v-4h4M2.5 2.5 6.5 6.5M13.5 13.5 9.5 9.5"/></svg>Exit full resolution</button>
     <script type="application/json" id="hd-data">null</script>
-    <script src="/script.js?v=18"></script>
-    <script src="/hd.js?v=8"></script>
+    <script src="/script.js?v=19"></script>
+    <script src="/hd.js?v=9"></script>
 </body>
 </html>
