@@ -390,3 +390,69 @@ html.pointer-fx body::after {
   opacity: 0; transition: opacity .7s ease;
 }
 html.pointer-fx.pointer-in body::after { opacity: .2; }
+/* ===== NO ACCIDENTAL HIGHLIGHTING =====
+   Interface pieces (buttons, arrows, nav, headings, photos) can't be selected or dragged, so a stray
+   double-click never paints them blue. Body text (intro, captions, contact text) stays selectable. */
+* { -webkit-tap-highlight-color: transparent; }
+button, .link-button, .white-button, .text-button, .back-button, .scroll-cue, header, nav, h1, h2, h3,
+.photo-gallery, .photo-rows, figure.photo-tile, .portrait, .carousel-controls, .dialog-close, .viewer-arrow,
+.photo-viewer img, .hd-frame, .hd-hint, .hd-actions, .scroll-progress, .gallery-status {
+  -webkit-user-select: none; user-select: none;
+}
+img, svg, a { -webkit-user-drag: none; }
+::selection { background: rgba(140, 160, 255, .28); color: #fff; }
+
+/* ===== BUTTONS (site-wide) =====
+   Quiet "glass" pills instead of solid white blocks: thin light border, faint frosted fill, white text,
+   a small arrow that nudges on hover, and a gentle press. */
+.link-button, .white-button, .gallery-status button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  min-height: 44px; padding: 11px 22px; margin: 0;
+  border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .025));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  color: #fff; font: 500 .88rem/1.2 'Manrope', Arial, sans-serif; letter-spacing: .02em;
+  text-decoration: none; cursor: pointer;
+  transition: border-color .4s var(--ease-out), background .4s var(--ease-out), box-shadow .4s var(--ease-out), transform .4s var(--ease-out);
+}
+.link-button::after, .white-button::after { content: '\2192'; font-size: .95em; opacity: .55; transition: transform .4s var(--ease-out), opacity .4s var(--ease-out); }
+.link-button[target="_blank"]::after, .white-button[target="_blank"]::after { content: '\2197'; }
+.link-button:hover, .white-button:hover, .gallery-status button:hover,
+.link-button:focus-visible, .white-button:focus-visible {
+  border-color: rgba(255, 255, 255, .55);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 10px 30px rgba(0, 0, 0, .35);
+  transform: translateY(-1px); text-decoration: none; color: #fff;
+}
+.link-button:hover::after, .white-button:hover::after { opacity: 1; transform: translateX(3px); }
+.link-button[target="_blank"]:hover::after, .white-button[target="_blank"]:hover::after { transform: translate(2px, -2px); }
+.link-button:active, .white-button:active, .gallery-status button:active { transform: scale(.97); transition-duration: .12s; }
+/* Contact dialog: full-width rows, label left, arrow right. */
+.contact-methods .white-button { justify-content: space-between; border-radius: 14px; padding: 15px 20px; }
+/* "See more" points down. */
+.gallery-more::after { content: '\2193' !important; }
+.gallery-more:hover::after { transform: translateY(3px) !important; }
+.gallery-status button { margin-top: 18px; }
+
+/* Round icon buttons: close, carousel and viewer arrows. */
+.dialog-close, .carousel-controls button, .viewer-arrow {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 1px solid rgba(255, 255, 255, .2); border-radius: 50%;
+  background: rgba(255, 255, 255, .04); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: #fff; line-height: 1; cursor: pointer;
+  transition: border-color .4s var(--ease-out), background .4s var(--ease-out), transform .4s var(--ease-out);
+}
+.viewer-arrow { width: 46px; height: 46px; background: rgba(0, 0, 0, .4); }
+.dialog-close:hover, .carousel-controls button:hover:not(:disabled), .viewer-arrow:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .1);
+}
+.dialog-close:hover { transform: rotate(90deg); }
+.viewer-arrow:hover { transform: none; }
+.gallery-more { width: fit-content; }
+.carousel-controls button:active:not(:disabled), .viewer-arrow:active:not(:disabled) { transform: scale(.92); transition-duration: .12s; }
+.carousel-controls button:disabled, .viewer-arrow:disabled { opacity: .25; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .link-button, .white-button, .gallery-status button, .dialog-close, .carousel-controls button, .viewer-arrow { transition: none; transform: none !important; }
+  .link-button::after, .white-button::after { transition: none; }
+}
