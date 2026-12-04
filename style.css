@@ -468,13 +468,13 @@ html.scroll-css .homepage .hero .intro-text { animation: hero-text-out linear bo
 html.scroll-css .homepage .hero .scroll-cue { animation: hero-cue-out linear both; animation-timeline: scroll(root); animation-range: 0px 100vh; }
 html.scroll-css .scroll-progress { transition: none; animation: progress-grow linear both; animation-timeline: scroll(root); }
 /* ===== SCROLL CHOREOGRAPHY (html.scroll-css only: tied to scroll position, runs on the GPU) ===== */
-/* Soft edges: photo rows (and the Gallery heading) gently blur and fade as they reach the top or
-   bottom of the screen, like a shallow depth of field, and are crisp everywhere in between. */
+/* Soft edges: photo rows (and the Gallery heading) gently blur and fade only in a thin band at the
+   very top and bottom of the screen (most of a row's own height), like a shallow depth of field, and are crisp everywhere in between. */
 @keyframes edge-soften {
-  cover 0% { opacity: .12; filter: blur(7px); transform: translateY(18px) scale(.985); }
-  cover 28% { opacity: 1; filter: blur(0); transform: none; }
-  cover 78% { opacity: 1; filter: blur(0); transform: none; }
-  cover 100% { opacity: .12; filter: blur(7px); transform: scale(.985); }
+  entry 0% { opacity: .12; filter: blur(7px); transform: translateY(18px) scale(.985); }
+  entry 70% { opacity: 1; filter: blur(0); transform: none; }
+  exit 30% { opacity: 1; filter: blur(0); transform: none; }
+  exit 100% { opacity: .12; filter: blur(7px); transform: scale(.985); }
 }
 html.scroll-css :is(.photo-row, #galleries-title) { animation: edge-soften linear both; animation-timeline: view(); animation-range: cover; }
 /* The soft edge already eases photos in, so their one-off reveal is just a fade. */
