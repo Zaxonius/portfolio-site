@@ -117,3 +117,7 @@ html { scroll-behavior: smooth; }
 /* Work page content eases in like the other pages */
 .work-main { animation: content-in 1s var(--ease-out) .05s backwards; }
 @media (prefers-reduced-motion: reduce) { .work-main { animation: none; } }
+/* "See more" under the home page gallery preview */
+.homepage .gallery-more { display: flex; margin: 34px auto 0; cursor: pointer; animation: content-in .8s var(--ease-out) backwards; }
+.homepage .gallery-more[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .homepage .gallery-more { animation: none; } }

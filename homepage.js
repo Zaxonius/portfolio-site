@@ -129,8 +129,18 @@ viewer.addEventListener('close', () => {
 });
 const revealTiles = 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   ? new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.remove('reveal-pending'); revealTiles.unobserve(entry.target); } }, { threshold: .08 }) : null;
-let photoCards = [], layoutSeed = newLayoutSeed(), orderedWidth = 0;
-const MAX_ROWS = 8;
+let photoCards = [], layoutSeed = newLayoutSeed(), orderedWidth = 0, expanded = false;
+// The home page shows a few rows first; "See more" shows the rest. Photos outside the
+// shown rows are never downloaded until they are needed.
+const previewRows = () => gallery.clientWidth < 600 ? 5 : 4;
+const seeMore = document.createElement('button');
+seeMore.type = 'button'; seeMore.className = 'link-button gallery-more'; seeMore.hidden = true;
+seeMore.addEventListener('click', () => {
+  expanded = true; seeMore.hidden = true;
+  layoutPhotos();
+  photoCards.find(card => card.figure.isConnected && !card.shownBefore)?.open.focus({ preventScroll: true });
+});
+galleryStatus.before(seeMore);
 function layoutPhotos() {
   if (viewer.open) return;
   const width = gallery.clientWidth;
@@ -138,25 +148,34 @@ function layoutPhotos() {
   const target = width < 600 ? 145 : 210;
   // Arrange by colour for this width; only redo it if the width changes a lot (e.g. rotating a phone).
   if (!orderedWidth || Math.abs(width - orderedWidth) / orderedWidth > 0.15) {
-    const order = colourOrder(photoCards, { width, target, gap: 18, maxRows: MAX_ROWS, seed: layoutSeed });
+    // Order the whole set (not just the preview), so "See more" continues the same blotches below.
+    const order = colourOrder(photoCards, { width, target, gap: 18, seed: layoutSeed });
     photoCards = order.map(i => photoCards[i]);
     orderedWidth = width;
   }
   const rows = photoRows(photoCards.map(card => card.ratio), width, target);
   const fragment = document.createDocumentFragment();
   let index = 0;
-  for (const row of rows.slice(0, MAX_ROWS)) {
+  const focused = gallery.contains(document.activeElement) ? document.activeElement : null; // moving tiles drops focus
+  const shownRows = expanded ? rows : rows.slice(0, previewRows());
+  for (const card of photoCards) card.shownBefore = card.figure.isConnected;
+  for (const row of shownRows) {
     const element = document.createElement('div'); element.className = 'photo-row';
     for (const ratio of row.ratios) {
       const card = photoCards[index++];
       card.figure.style.width = `${ratio * row.height}px`;
       card.image.style.height = `${row.height}px`;
       card.figure.style.transitionDelay = `${element.childElementCount * 70}ms`; // ripple across the row
+      if (!card.image.getAttribute('src')) card.image.src = card.src; // download only once it is shown
       element.append(card.figure);
     }
     fragment.append(element);
   }
   gallery.replaceChildren(fragment);
+  if (focused?.isConnected) focused.focus({ preventScroll: true }); // re-laying out must not drop keyboard focus
+  const hidden = photoCards.length - index;
+  seeMore.hidden = expanded || hidden <= 0;
+  seeMore.textContent = `See more photos (${hidden})`;
 }
 async function loadPhotos() {
   galleryStatus.textContent = 'Loading photographs...';
@@ -166,7 +185,7 @@ async function loadPhotos() {
     const photos = await response.json();
     if (!Array.isArray(photos)) throw new Error('Invalid photo response');
     const samples = await sampleColours(photos);
-    layoutSeed = newLayoutSeed(); orderedWidth = 0;
+    layoutSeed = newLayoutSeed(); orderedWidth = 0; expanded = false;
     photoCards = photos.map((photo, index) => {
       const figure = document.createElement('figure'); figure.className = 'photo-tile';
       const image = document.createElement('img'); image.alt = photo.description || 'Photograph by Keyte Hipkins'; image.loading = 'lazy'; image.decoding = 'async';
@@ -175,10 +194,9 @@ async function loadPhotos() {
       open.setAttribute('aria-haspopup', 'dialog'); open.setAttribute('aria-controls', 'photoViewer');
       open.append(image); figure.append(open);
       open.addEventListener('click', () => openPhoto(photo, open));
-      const card = { figure, image, open, photo, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
+      const card = { figure, image, open, photo, src: photo.url.replace('/upload/', '/upload/w_800,q_auto,f_auto/'), ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
       image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; figure.classList.add('loaded'); scheduleLayout(); });
       if (revealTiles) { figure.classList.add('reveal-pending'); revealTiles.observe(figure); }
-      image.src = photo.url.replace('/upload/', '/upload/w_800,q_auto,f_auto/');
       return card;
     });
     layoutPhotos(); galleryStatus.textContent = photos.length ? '' : 'New photographs are coming soon.';
