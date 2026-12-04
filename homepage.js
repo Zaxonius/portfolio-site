@@ -47,16 +47,28 @@ function updateViewerPhoto() {
   };
   fullImage.src = card.photo.url;
 }
-function thumbnailTransform(card) {
-  const source = card.image.getBoundingClientRect();
-  const target = viewerImage.getBoundingClientRect();
+// Keyframe that makes the viewer image sit exactly over what the tile shows right now: the tile's
+// image is zoomed and shifted inside its frame (parallax), maybe lifted and brightened (hover), so
+// match its real on-screen box and clip the viewer image to the tile's visible frame.
+function tileFrame(card) {
+  const shown = card.image.getBoundingClientRect();
+  const frame = card.figure.getBoundingClientRect();
+  const box = viewerImage.getBoundingClientRect();
   const ratio = card.image.naturalWidth / card.image.naturalHeight || card.ratio;
-  const fittedWidth = Math.min(target.width, target.height * ratio);
-  const scale = source.width / fittedWidth;
-  const x = source.left + source.width / 2 - (target.left + target.width / 2);
-  const y = source.top + source.height / 2 - (target.top + target.height / 2);
-  return 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')';
+  const fittedWidth = Math.min(box.width, box.height * ratio), fittedHeight = fittedWidth / ratio;
+  const scale = shown.width / fittedWidth;
+  const cx = shown.left + shown.width / 2, cy = shown.top + shown.height / 2;
+  // Frame edges in the viewer image's own (untransformed) coordinates.
+  const localX = x => (x - cx) / scale + box.width / 2, localY = y => (y - cy) / scale + box.height / 2;
+  const clip = [Math.max(0, localY(frame.top)), Math.max(0, box.width - localX(frame.right)), Math.max(0, box.height - localY(frame.bottom)), Math.max(0, localX(frame.left))];
+  const filter = getComputedStyle(card.image).filter;
+  return {
+    transform: `translate(${cx - (box.left + box.width / 2)}px, ${cy - (box.top + box.height / 2)}px) scale(${scale})`,
+    clipPath: `inset(${clip.map(v => v.toFixed(2) + 'px').join(' ')})`,
+    filter: filter === 'none' ? 'brightness(1)' : filter
+  };
 }
+const fullFrame = { transform: 'none', clipPath: 'inset(0px 0px 0px 0px)', filter: 'brightness(1)' };
 function openPhoto(photo, trigger) {
   viewerCards = photoCards.filter(card => card.figure.isConnected);
   viewerIndex = viewerCards.findIndex(card => card.open === trigger);
@@ -66,9 +78,8 @@ function openPhoto(photo, trigger) {
   document.documentElement.classList.add('photo-viewer-open');
   if (!reducedMotion()) {
     viewerBusy = true;
-    const animation = viewerImage.animate([
-      { transform: thumbnailTransform(viewerCards[viewerIndex]) }, { transform: 'none' }
-    ], { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    const card = viewerCards[viewerIndex];
+    const animation = viewerImage.animate([tileFrame(card), fullFrame], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' });
     viewer.animate([{ backgroundColor: 'transparent' }, { backgroundColor: '#000' }], { duration: 300 });
     for (const element of viewerControls) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 180, fill: 'backwards' });
     viewerTransition = animation.finished.catch(() => {}).finally(() => { viewerBusy = false; });
@@ -101,11 +112,15 @@ async function closePhoto() {
   const card = viewerCards[viewerIndex];
   // Reveal the CURRENT photo behind the viewer before scaling back to its tile.
   const rect = card.image.getBoundingClientRect();
-  if (rect.top < 0 || rect.bottom > window.innerHeight) card.open.scrollIntoView({ block: 'center', behavior: 'instant' });
+  if (rect.top < 0 || rect.bottom > window.innerHeight) {
+    card.open.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // Let the scroll effects (parallax) settle so the photo lands exactly where the tile shows it.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
   if (!reducedMotion()) {
     card.image.style.visibility = 'hidden';
     viewer.classList.add('is-closing');
-    const animation = viewerImage.animate([{ transform: 'none' }, { transform: thumbnailTransform(card) }], { duration: 360, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+    const animation = viewerImage.animate([fullFrame, tileFrame(card)], { duration: 400, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
     viewer.animate([{ backgroundColor: '#000' }, { backgroundColor: 'transparent' }], { duration: 360, fill: 'forwards' });
     for (const element of viewerControls) element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
     await animation.finished.catch(() => {});
