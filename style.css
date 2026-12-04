@@ -467,3 +467,48 @@ html.scroll-css .homepage .hero .portrait { animation: hero-portrait-out linear 
 html.scroll-css .homepage .hero .intro-text { animation: hero-text-out linear both; animation-timeline: scroll(root); animation-range: 0px 100vh; }
 html.scroll-css .homepage .hero .scroll-cue { animation: hero-cue-out linear both; animation-timeline: scroll(root); animation-range: 0px 100vh; }
 html.scroll-css .scroll-progress { transition: none; animation: progress-grow linear both; animation-timeline: scroll(root); }
+/* ===== SCROLL CHOREOGRAPHY (html.scroll-css only: tied to scroll position, runs on the GPU) ===== */
+/* Photo rows tilt up into place as they enter, and tip back / dim a little as they leave the top. */
+@keyframes row-scroll {
+  entry 0% { opacity: .2; transform: perspective(1400px) translateY(70px) rotateX(16deg) scale(.93); }
+  entry 100% { opacity: 1; transform: none; }
+  exit 0% { opacity: 1; transform: none; }
+  exit 100% { opacity: .35; transform: perspective(1400px) translateY(-30px) rotateX(-10deg) scale(.95); }
+}
+html.scroll-css .photo-row { view-timeline: --row block; animation: row-scroll linear both; animation-timeline: --row; animation-range: cover; }
+/* Photos within a row rise in a wave, left to right. */
+@keyframes tile-wave { from { translate: 0 calc(28px + var(--k, 0) * 22px); } to { translate: 0 0; } }
+html.scroll-css .photo-row > figure.photo-tile { animation: tile-wave linear both; animation-timeline: --row; animation-range: entry 0% cover 45%; }
+html.scroll-css .photo-row > :nth-child(2) { --k: 1; }
+html.scroll-css .photo-row > :nth-child(3) { --k: 2; }
+html.scroll-css .photo-row > :nth-child(4) { --k: 3; }
+html.scroll-css .photo-row > :nth-child(5) { --k: 4; }
+html.scroll-css .photo-row > :nth-child(n+6) { --k: 5; }
+/* The scroll-linked rise replaces the one-off slide; keep the one-off fade and unmask. */
+html.scroll-css figure.photo-tile.reveal-pending { transform: none; }
+
+/* Section headings wipe in from the left. */
+@keyframes heading-wipe { from { translate: -40px 0; clip-path: inset(0 100% 0 0); } to { translate: 0 0; clip-path: inset(0 0 0 0); } }
+html.scroll-css #galleries-title { animation: heading-wipe linear both; animation-timeline: view(); animation-range: entry 0px entry 220px; }
+
+/* Background pattern drifts slower than the page (and the cursor light's copy with it). */
+@keyframes bg-drift { to { translate: 0 -110px; } }
+html.scroll-css body::before, html.scroll-css .cursor-light-bg { animation: bg-drift linear both; animation-timeline: scroll(root); animation-range: 0px 150vh; }
+
+/* Rises in as it comes into view. */
+@keyframes rise-in { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
+html.scroll-css .homepage .gallery-more { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+
+/* Work page: video cards sweep in from the right one after another when the page opens
+   (they sit near the top, so this is timed rather than scroll-linked). */
+@keyframes card-in { from { opacity: 0; translate: 90px 24px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
+html.scroll-motion .video-card { animation: card-in 1s var(--ease-out) both; animation-delay: .15s; }
+html.scroll-motion .video-card:nth-child(2) { animation-delay: .25s; }
+html.scroll-motion .video-card:nth-child(3) { animation-delay: .35s; }
+html.scroll-motion .video-card:nth-child(4) { animation-delay: .45s; }
+html.scroll-motion .video-card:nth-child(n+5) { animation-delay: .55s; }
+.simple-links.scroll-reveal > * { opacity: 0; translate: 0 22px; transition: opacity .8s var(--ease-out), translate .8s var(--ease-out); }
+.simple-links.scroll-reveal.is-visible > * { opacity: 1; translate: 0 0; }
+.simple-links.scroll-reveal.is-visible > :nth-child(2) { transition-delay: .1s; }
+.simple-links.scroll-reveal.is-visible > :nth-child(3) { transition-delay: .2s; }
+@media (prefers-reduced-motion: reduce) { .simple-links.scroll-reveal > * { opacity: 1; translate: none; transition: none; } }
