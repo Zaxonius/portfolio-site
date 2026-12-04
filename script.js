@@ -48,7 +48,7 @@ async function renderGalleryRows(container, photos, fallbackAlt) {
     if (photo.description) figure.title = photo.description;
     figure.append(image);
     const card = { figure, image, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
-    image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; figure.classList.add('loaded'); schedule(); });
+    image.addEventListener('load', () => { const ratio = image.naturalWidth / image.naturalHeight; figure.classList.add('loaded'); if (Math.abs(ratio - card.ratio) / card.ratio > 0.01) { card.ratio = ratio; schedule(); } });
     image.src = photo.url.replace('/upload/', '/upload/w_1200,q_auto,f_auto/');
     return card;
   });

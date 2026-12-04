@@ -215,7 +215,12 @@ async function loadPhotos() {
       open.append(image); figure.append(open);
       open.addEventListener('click', () => openPhoto(photo, open));
       const card = { figure, image, open, photo, src: photo.url.replace('/upload/', '/upload/w_800,q_auto,f_auto/'), ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
-      image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; figure.classList.add('loaded'); scheduleLayout(); });
+      image.addEventListener('load', () => {
+        const ratio = image.naturalWidth / image.naturalHeight;
+        figure.classList.add('loaded');
+        // Re-arrange only if the real shape differs from the estimate, so tiles never shuffle mid-scroll.
+        if (Math.abs(ratio - card.ratio) / card.ratio > 0.01) { card.ratio = ratio; scheduleLayout(); }
+      });
       if (revealTiles) { figure.classList.add('reveal-pending'); revealTiles.observe(figure); }
       return card;
     });
