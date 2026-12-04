@@ -1,6 +1,8 @@
 /* Standalone HD image page */
-.hd-view { width: 96vw; max-width: 3000px; margin: 0 auto 40px; display: flex; flex-direction: column; align-items: center; animation: gallery-enter .65s ease both; }
+.hd-view { width: 96vw; max-width: 3000px; margin: 0 auto 40px; display: flex; flex-direction: column; align-items: center; animation: content-in 1s var(--ease-out) .05s backwards; }
 .hd-frame { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.hd-frame img { opacity: 0; transition: opacity .9s var(--ease-out); }
+.hd-frame.ready img { opacity: 1; }
 .hd-frame img { display: block; max-width: 100%; max-height: calc(100vh - 150px); width: auto; height: auto; object-fit: contain; background: #111; }
 .hd-title { margin: 14px 0 0; font-size: clamp(1.1rem, 2.2vw, 1.6rem); text-align: center; }
 .hd-status { opacity: .7; font-size: .9rem; min-height: 1em; }
@@ -12,7 +14,8 @@
 /* Full resolution: the photo at its real size, pan by scrolling or dragging.
    The site's page fade puts a transform on <body>, which would trap the fixed viewer inside the header's height. */
 body.hd-zoomed { transform: none !important; }
-.hd-view.zoomed { position: fixed; inset: 0; z-index: 50; width: auto; max-width: none; margin: 0; display: block; overflow: auto; background: #000; animation: none; cursor: grab; }
+.hd-view.zoomed::-webkit-scrollbar { display: none; }
+.hd-view.zoomed { scrollbar-width: none; position: fixed; inset: 0; z-index: 50; width: auto; max-width: none; margin: 0; display: block; overflow: auto; background: #000; animation: none; cursor: grab; }
 .hd-view.zoomed.dragging { cursor: grabbing; }
 .hd-view.zoomed .hd-frame { cursor: zoom-out; max-width: none; }
 .hd-view.zoomed .hd-frame img { max-width: none; max-height: none; }
@@ -31,4 +34,4 @@ body.hd-zoomed { transform: none !important; }
 .hd-exit svg { width: 14px; height: 14px; flex: none; }
 .hd-exit:hover, .hd-exit:focus-visible { background: rgba(0, 0, 0, .85); border-color: rgba(255, 255, 255, .6); }
 @media (max-width: 600px) { .hd-view { width: 96vw; } .hd-frame img { max-height: calc(100vh - 140px); } .hd-hint { position: static; display: flex; justify-content: center; margin-top: 8px; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; font-size: .75rem; opacity: .7; } }
-@media (prefers-reduced-motion: reduce) { .hd-view { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hd-view { animation: none; } .hd-frame img { opacity: 1; transition: none; } }

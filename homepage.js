@@ -127,6 +127,8 @@ viewer.addEventListener('close', () => {
   viewerCards[viewerIndex]?.open.focus({ preventScroll: true });
   viewerClosing = false; viewerBusy = false; scheduleLayout();
 });
+const revealTiles = 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ? new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.remove('reveal-pending'); revealTiles.unobserve(entry.target); } }, { threshold: .08 }) : null;
 let photoCards = [], layoutSeed = newLayoutSeed(), orderedWidth = 0;
 const MAX_ROWS = 8;
 function layoutPhotos() {
@@ -149,6 +151,7 @@ function layoutPhotos() {
       const card = photoCards[index++];
       card.figure.style.width = `${ratio * row.height}px`;
       card.image.style.height = `${row.height}px`;
+      card.figure.style.transitionDelay = `${element.childElementCount * 70}ms`; // ripple across the row
       element.append(card.figure);
     }
     fragment.append(element);
@@ -173,7 +176,8 @@ async function loadPhotos() {
       open.append(image); figure.append(open);
       open.addEventListener('click', () => openPhoto(photo, open));
       const card = { figure, image, open, photo, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
-      image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; scheduleLayout(); });
+      image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; figure.classList.add('loaded'); scheduleLayout(); });
+      if (revealTiles) { figure.classList.add('reveal-pending'); revealTiles.observe(figure); }
       image.src = photo.url.replace('/upload/', '/upload/w_800,q_auto,f_auto/');
       return card;
     });

@@ -4,7 +4,7 @@ document.querySelectorAll('.transition-link').forEach(link => {
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault(); document.body.classList.remove('fade-in'); document.body.classList.add('fade-out');
-    setTimeout(() => { window.location.href = link.href; }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250);
+    setTimeout(() => { window.location.href = link.href; }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
   });
 });
 async function loadGallery() {
@@ -48,7 +48,7 @@ async function renderGalleryRows(container, photos, fallbackAlt) {
     if (photo.description) figure.title = photo.description;
     figure.append(image);
     const card = { figure, image, ratio: samples[index]?.ratio || 1.5, colour: samples[index]?.colour || null };
-    image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; schedule(); });
+    image.addEventListener('load', () => { card.ratio = image.naturalWidth / image.naturalHeight; figure.classList.add('loaded'); schedule(); });
     image.src = photo.url.replace('/upload/', '/upload/w_1200,q_auto,f_auto/');
     return card;
   });
@@ -79,6 +79,7 @@ async function renderGalleryRows(container, photos, fallbackAlt) {
         const card = cards[index++];
         card.figure.style.width = `${ratio * row.height}px`;
         card.image.style.height = `${row.height}px`;
+        card.figure.style.transitionDelay = `${element.childElementCount * 70}ms`; // ripple across the row
         element.append(card.figure);
       }
       fragment.append(element);

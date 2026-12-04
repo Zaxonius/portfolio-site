@@ -94,3 +94,7 @@ input[type=checkbox] { width: auto; accent-color: #fff; }
 .hd-list .hd-title { margin: 0 0 4px; }
 .hd-list a { font-size: 13px; color: #aaa; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .hd-list li { grid-template-columns: 64px 1fr; } }
+
+/* No visible scrollbar; scrolling still works. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }

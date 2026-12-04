@@ -306,7 +306,7 @@ body.fade-out {
 .logo-mark { width: 40px; height: 40px; display: block; object-fit: contain; }
 
 .topbar { padding: 28px 5%; }
-.gallery-title { max-width: 1400px; margin-top: 70px; margin-bottom: 48px; animation: gallery-enter .65s ease both; }
+.gallery-title { max-width: 1400px; margin-top: 70px; margin-bottom: 48px; }
 .back-button { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; }
 .back-button span { transition: transform .2s ease; }
 .back-button:hover span { transform: translateX(-4px); }
@@ -328,8 +328,31 @@ body.fade-out {
 /* Private galleries: same justified photo rows as the home page */
 .gallery.photo-rows { columns: auto; }
 .photo-rows .photo-row { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 18px; }
-.photo-rows .photo-tile { flex: none; min-width: 0; margin: 0; transition: opacity .6s ease, transform .6s ease; }
-.photo-rows .photo-tile img { display: block; width: 100%; object-fit: contain; background: #111; transition: filter .25s ease; }
-.photo-rows .photo-tile:hover img { filter: brightness(1.08); }
-.photo-rows .photo-tile.reveal-pending { opacity: 0; transform: translateY(16px); }
-@media (prefers-reduced-motion: reduce) { .photo-rows .photo-tile, .photo-rows .photo-tile img { transition: none; } .photo-rows .photo-tile.reveal-pending { opacity: 1; transform: none; } }
+.photo-rows .photo-tile { flex: none; min-width: 0; margin: 0; }
+.photo-rows .photo-tile img { display: block; width: 100%; object-fit: contain; }
+
+/* ===== MOTION & SCROLLBAR (site-wide) ===== */
+:root { --ease-out: cubic-bezier(.16, 1, .3, 1); }
+/* No visible scrollbar on any page; scrolling by wheel, trackpad, touch and keyboard still works. */
+html { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* Page enter/exit use opacity only: a transform on <body> breaks full-screen overlays. */
+body, body.fade-in, body.fade-out { transform: none !important; }
+body { animation: page-in .55s ease-out backwards; transition: opacity .24s ease-in; }
+body.fade-out { opacity: 0; }
+@keyframes page-in { from { opacity: 0; } }
+@keyframes content-in { from { opacity: 0; transform: translateY(22px); } }
+.gallery-title { animation: content-in 1s var(--ease-out) .05s backwards; }
+/* Photo tiles (homepage and galleries): fade in once loaded, slide up as they scroll into view,
+   gentle zoom on hover. */
+figure.photo-tile { overflow: hidden; background: #0c0c0c; transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); }
+figure.photo-tile.reveal-pending { opacity: 0; transform: translateY(26px); }
+figure.photo-tile img { opacity: 0; transform: scale(1.04); transition: opacity .8s var(--ease-out), transform 1.2s var(--ease-out), filter .5s var(--ease-out); }
+figure.photo-tile.loaded img { opacity: 1; transform: none; }
+@media (hover: hover) { figure.photo-tile.loaded:hover img { transform: scale(1.035); filter: brightness(1.07); transition: transform .7s var(--ease-out), filter .5s var(--ease-out); } }
+@media (prefers-reduced-motion: reduce) {
+  body, .gallery-title { animation: none; transition: none; }
+  figure.photo-tile, figure.photo-tile img { transition: none; }
+  figure.photo-tile.reveal-pending { opacity: 1; transform: none; }
+  figure.photo-tile img, figure.photo-tile.loaded:hover img { opacity: 1; transform: none; }
+}
