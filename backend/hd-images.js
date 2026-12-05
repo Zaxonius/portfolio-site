@@ -1,6 +1,6 @@
 // Single unlisted HD images. Each one has its own root link (keytehipkins.com/<slug>), shared with
 // private galleries, so a slug can belong to either a gallery or an HD image, never both.
-import { galleryIdentity } from './custom-galleries.js';
+import { galleryIdentity, privateSlug } from './custom-galleries.js';
 import { uploadToCloudinary } from './cloudinary.js';
 export const HD_MAX_BYTES = 10 * 1024 * 1024; // Cloudinary's free-plan limit per image
 export async function slugInUse(env, slug) {
@@ -30,12 +30,13 @@ export async function hdImageRoute({ request, path, env, reply, jsonBody, valida
     catch (error) { throw new Error(error.message.replace('Gallery name', 'Title').replace('gallery name', 'title').replace('its link', 'the link')); }
     const { url } = validatePhoto({ url: body.url, description: '' }, env.CLOUDINARY_CLOUD_NAME);
     // A retried save after a lost response returns the image it already created.
-    const existing = await env.DB.prepare('SELECT * FROM hd_images WHERE slug = ?').bind(identity.slug).first();
-    if (existing && existing.url === url) return reply(existing, 201);
-    if (await slugInUse(env, identity.slug)) return reply({ error: 'That link is already used by another gallery or image. Choose another title.' }, 409);
+    const existing = await env.DB.prepare('SELECT * FROM hd_images WHERE url = ? AND title = ?').bind(url, identity.name).first();
+    if (existing) return reply(existing, 201);
+    const slug = privateSlug(identity.slug);
+    if (await slugInUse(env, slug)) return reply({ error: 'That link is already in use. Please try again.' }, 409);
     const id = crypto.randomUUID();
-    const result = await env.DB.prepare('INSERT INTO hd_images(id, title, slug, url) VALUES (?, ?, ?, ?) ON CONFLICT(slug) DO NOTHING').bind(id, identity.name, identity.slug, url).run();
-    if (!result.meta.changes) return reply({ error: 'That link is already used by another gallery or image. Choose another title.' }, 409);
+    const result = await env.DB.prepare('INSERT INTO hd_images(id, title, slug, url) VALUES (?, ?, ?, ?) ON CONFLICT(slug) DO NOTHING').bind(id, identity.name, slug, url).run();
+    if (!result.meta.changes) return reply({ error: 'That link is already in use. Please try again.' }, 409);
     return reply(await env.DB.prepare('SELECT * FROM hd_images WHERE id = ?').bind(id).first(), 201);
   }
   if (path === '/hd-uploads' && request.method === 'POST') {

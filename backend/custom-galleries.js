@@ -7,6 +7,12 @@ export function galleryIdentity(name) {
   if (reserved.has(slug)) throw new Error('That gallery name is reserved. Choose another name.');
   return { name, slug };
 }
+// Private links end in a random code (e.g. /qantas-k3v9x2mq) so they can't be found by guessing names.
+// 8 characters from 32 = about a trillion possibilities per name.
+export function privateSlug(slug) {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return `${slug}-${Array.from(crypto.getRandomValues(new Uint8Array(8)), b => alphabet[b % alphabet.length]).join('')}`;
+}
 export async function customGalleryRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated }) {
   const match = path.match(/^\/galleries\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/photos(?:\/([^/]+))?)?$/);
   if (path !== '/galleries' && !match) return null;
@@ -17,11 +23,13 @@ export async function customGalleryRoute({ request, path, env, reply, jsonBody, 
     return reply(results);
   }
   if (path === '/galleries' && request.method === 'POST') {
-    const { name, slug } = galleryIdentity((await jsonBody(request)).name);
-    if (await env.DB.prepare('SELECT 1 FROM hd_images WHERE slug = ?').bind(slug).first()) return reply({ error: 'That gallery link is already in use. Choose another name.' }, 409);
+    const { name } = galleryIdentity((await jsonBody(request)).name);
+    if (await env.DB.prepare('SELECT 1 FROM custom_galleries WHERE name = ? COLLATE NOCASE').bind(name).first()) return reply({ error: 'A gallery with that name already exists. Choose another name.' }, 409);
+    const slug = privateSlug(galleryIdentity(name).slug);
+    if (await env.DB.prepare('SELECT 1 FROM hd_images WHERE slug = ?').bind(slug).first()) return reply({ error: 'That gallery link is already in use. Please try again.' }, 409);
     const id = crypto.randomUUID();
     const result = await env.DB.prepare('INSERT INTO custom_galleries(id, name, slug) VALUES (?, ?, ?) ON CONFLICT(slug) DO NOTHING').bind(id, name, slug).run();
-    if (!result.meta.changes) return reply({ error: 'That gallery link is already in use. Choose another name.' }, 409);
+    if (!result.meta.changes) return reply({ error: 'That gallery link is already in use. Please try again.' }, 409);
     return reply({ id, name, slug, photo_count: 0 }, 201);
   }
   if (!match) return reply({ error: 'Not found.' }, 404);

@@ -239,7 +239,7 @@ $('confirmDelete').addEventListener('click', async () => {
 $('galleryManager').addEventListener('change', () => { if (batchScope !== null && queue.some(item => item.state !== 'published')) { $('galleryManager').value = activeGallery; message('status', 'Finish or clear the upload queue before changing galleries.', 'error'); return; } batchScope = null; selected.clear(); $('editDialog').close(); $('deleteDialog').close(); activeGallery = $('galleryManager').value; $('search').value = ''; photos = []; setGallery(); render(); refresh(); });
 $('galleryName').addEventListener('input', () => {
   const slug = $('galleryName').value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  $('galleryLinkPreview').textContent = slug ? `${window.location.origin}/${slug}` : '';
+  $('galleryLinkPreview').textContent = slug ? `${window.location.origin}/${slug}-xxxxxxxx (a random code is added so the link can't be guessed)` : '';
 });
 $('createGalleryForm').addEventListener('submit', async event => {
   event.preventDefault(); if (uploadBusy || galleryBusy || settingsBusy) return; if (batchScope !== null && queue.some(item => item.state !== 'published')) { message('galleryStatus', 'Finish or clear the upload queue first.', 'error'); return; } galleryBusy = true; $('createGalleryButton').disabled = true; $('uploadButton').disabled = true; $('galleryManager').disabled = true; message('galleryStatus', '');
@@ -281,7 +281,7 @@ function renderHd() {
     item.append(thumb, text, copy, remove); $('hdList').append(item);
   }
 }
-$('hdTitle').addEventListener('input', () => { const slug = slugFor($('hdTitle').value); $('hdLinkPreview').textContent = slug ? `${window.location.origin}/${slug}` : ''; });
+$('hdTitle').addEventListener('input', () => { const slug = slugFor($('hdTitle').value); $('hdLinkPreview').textContent = slug ? `${window.location.origin}/${slug}-xxxxxxxx (a random code is added so the link can't be guessed)` : ''; });
 $('hdFile').addEventListener('change', () => {
   hdUploaded = null;
   const file = $('hdFile').files[0];
