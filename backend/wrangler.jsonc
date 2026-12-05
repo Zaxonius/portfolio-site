@@ -2,6 +2,9 @@
   "name": "photo-api-d1",
   "main": "worker.js",
   "compatibility_date": "2026-10-05",
+  "observability": { "enabled": true },
+  "preview_urls": false,
+  "workers_dev": true,
   "vars": {
     "ALLOWED_ORIGINS": "https://keytehipkins.com,https://www.keytehipkins.com,https://keytehipkins.pages.dev,https://portfolio-site-bdl.pages.dev,http://localhost:8080,http://127.0.0.1:8080",
     "CLOUDINARY_CLOUD_NAME": "do3eq8jz9",

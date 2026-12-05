@@ -18,6 +18,15 @@ export function validatePhoto(body, cloudName) {
   if (url.protocol !== 'https:' || url.hostname !== 'res.cloudinary.com' || !url.pathname.startsWith(`/${cloudName}/image/upload/`) || url.username || url.password) throw new Error('Use an image from your Cloudinary account.');
   return { url: url.href, description: body.description.trim(), gallery: body.gallery ?? 'other' };
 }
+// Record sign-ins and changes (who, from where) so any unexpected change can be traced.
+async function audit(env, request, action) {
+  try {
+    const cf = request.cf || {};
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    console.log(JSON.stringify({ audit: action, ip, country: cf.country, city: cf.city }));
+    await env.DB.prepare('INSERT INTO audit_log(action, ip, country, city, user_agent) VALUES (?, ?, ?, ?, ?)').bind(action.slice(0, 200), ip, cf.country || null, cf.city || null, (request.headers.get('User-Agent') || '').slice(0, 300)).run();
+  } catch (error) { console.error('audit failed', error.message); }
+}
 async function jsonBody(request) {
   if (!request.headers.get('Content-Type')?.includes('application/json')) throw new Error('Send JSON data.');
   const text = await request.text();
@@ -57,8 +66,9 @@ export default {
         const [actual, expected] = await Promise.all([hash(body.password), hash(env.ADMIN_PASSWORD)]);
         let mismatch = 0;
         for (let i = 0; i < actual.length; i++) mismatch |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
-        if (mismatch) return reply({ error: 'Incorrect password.' }, 401);
+        if (mismatch) { await audit(env, request, 'login failed'); return reply({ error: 'Incorrect password.' }, 401); }
         await env.DB.prepare('DELETE FROM login_attempts WHERE ip_hash = ?').bind(ip).run();
+        await audit(env, request, 'login ok');
         const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
         await env.DB.prepare('INSERT INTO sessions(token_hash, expires_at) VALUES (?, ?)').bind(await sessionHash(token, env), time + 3600).run();
         return reply({ success: true, token, expiresAt: (time + 3600) * 1000 });
@@ -82,7 +92,11 @@ export default {
       const bearer = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
       const tokenHash = bearer ? await sessionHash(bearer, env) : '';
       const session = bearer && await env.DB.prepare('SELECT expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?').bind(tokenHash, now()).first();
-      if (!session || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < MIN_PASSWORD) return reply({ error: 'Please sign in again.' }, 401);
+      if (!session || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < MIN_PASSWORD) {
+        if (request.method !== 'GET') await audit(env, request, `refused ${request.method} ${path}`);
+        return reply({ error: 'Please sign in again.' }, 401);
+      }
+      if (request.method !== 'GET') await audit(env, request, `${request.method} ${path}`);
       const customResponse = await customGalleryRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated: true });
       if (customResponse) return customResponse;
       const hdResponse = await hdImageRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated: true });

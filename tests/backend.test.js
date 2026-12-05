@@ -9,6 +9,7 @@ function setup() {
   sqlite.exec(readFileSync(new URL('../backend/schema.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../backend/custom-galleries.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../backend/hd-images.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../backend/audit-log.sql', import.meta.url), 'utf8'));
   const DB = { prepare(sql) {
     let args = [];
     const stmt = { bind(...values) { args = values; return stmt; }, async first() { return sqlite.prepare(sql).get(...args) || null; }, async all() { return { results: sqlite.prepare(sql).all(...args) }; }, async run() { return { meta: sqlite.prepare(sql).run(...args) }; } };
@@ -193,5 +194,16 @@ test('weak admin passwords are refused and changing the password signs everyone 
     assert.equal((await request('/photos', 'POST', photo, token)).status, 401);
     env.ADMIN_PASSWORD = '0000';
     assert.equal((await request('/admin-login', 'POST', { password: '0000' })).status, 503, 'short passwords cannot log in');
+  } finally { sqlite.close(); }
+});
+
+test('sign-ins and changes are recorded', async () => {
+  const { request, sqlite } = setup();
+  try {
+    await request('/admin-login', 'POST', { password: 'wrong' });
+    const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+    await request('/photos', 'POST', photo, token);
+    await request('/photos', 'POST', photo);
+    assert.deepEqual(sqlite.prepare('SELECT action FROM audit_log ORDER BY id').all().map(r => r.action), ['login failed', 'login ok', 'POST /photos', 'refused POST /photos']);
   } finally { sqlite.close(); }
 });
