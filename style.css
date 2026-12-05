@@ -32,10 +32,9 @@ body::before {
 
     height: 420px;
 
-    background:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M6 24 42 4v20z' fill='%23fff' fill-opacity='.16'/%3E%3Cpath d='M6 24h36v20z' fill='%23fff' fill-opacity='.07'/%3E%3C/svg%3E") 0 0 / 48px 48px,
-        linear-gradient(110deg, #0c1837, #2b4a8a 45%, #6c5e74 72%, #dd7f4a);
+    background: linear-gradient(110deg, #0c1837, #2b4a8a 45%, #6c5e74 72%, #dd7f4a);
     opacity: .4;
+    animation: bg-breathe 11s ease-in-out infinite alternate;
 
     -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
     mask-image: linear-gradient(to bottom, #000, transparent);
@@ -378,15 +377,6 @@ figure.portrait.photo-tile { transition: none; }
 html.has-mouse figure.portrait.photo-tile.loaded:hover img { filter: none; }
 html.scroll-motion .homepage .hero .portrait, html.scroll-motion .homepage .hero .intro-text { will-change: translate, opacity; }
 @media (prefers-reduced-motion: reduce) { figure.photo-tile.reveal-pending { clip-path: none; } .scroll-progress { display: none; } }
-/* Cursor light (scroll-motion.js): a soft circle that follows the pointer and shows a barely brighter
-   copy of the business-card background. Moved with transforms only, so it glides without repainting. */
-.cursor-light { position: fixed; top: 0; left: 0; z-index: -1; width: 520px; height: 520px; overflow: hidden; pointer-events: none;
-  -webkit-mask-image: radial-gradient(circle closest-side, #000, transparent); mask-image: radial-gradient(circle closest-side, #000, transparent);
-  opacity: 0; transition: opacity .8s ease; will-change: transform; }
-html.pointer-in .cursor-light { opacity: .2; }
-.cursor-light-bg { position: absolute; top: 0; left: 0; width: 100vw; height: 420px; will-change: transform;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M6 24 42 4v20z' fill='%23fff' fill-opacity='.16'/%3E%3Cpath d='M6 24h36v20z' fill='%23fff' fill-opacity='.07'/%3E%3C/svg%3E") 0 0 / 48px 48px,         linear-gradient(110deg, #0c1837, #2b4a8a 45%, #6c5e74 72%, #dd7f4a);
-  -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
 /* ===== NO ACCIDENTAL HIGHLIGHTING =====
    Interface pieces (buttons, arrows, nav, headings, photos) can't be selected or dragged, so a stray
    double-click never paints them blue. Body text (intro, captions, contact text) stays selectable. */
@@ -482,7 +472,8 @@ html.scroll-css figure.photo-tile.reveal-pending { transform: none; clip-path: i
 
 /* Background pattern drifts slower than the page (and the cursor light's copy with it). */
 @keyframes bg-drift { to { translate: 0 -110px; } }
-html.scroll-css body::before, html.scroll-css .cursor-light-bg { animation: bg-drift linear both; animation-timeline: scroll(root); animation-range: 0px 150vh; }
+html.scroll-css body::before { animation: bg-breathe 11s ease-in-out infinite alternate, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
+html.scroll-css body::after { animation: bg-wave 22s linear infinite, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
 
 /* Rises in as it comes into view. */
 @keyframes rise-in { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
@@ -523,3 +514,20 @@ html.scroll-motion .video-card:nth-child(n+5) { animation-delay: .55s; }
 .photo-viewer.is-closing::backdrop { animation: photo-backdrop-out .36s ease forwards; }
 @keyframes photo-backdrop-out { to { opacity: 0; } }
 @media (max-width: 600px) { .viewer-arrow { top: 18px; width: 40px; height: 40px; } .viewer-previous { left: 18px; } .viewer-next { left: 70px; right: auto; } }
+/* ===== AMBIENT BACKGROUND =====
+   Very slow, barely-there motion in the header background: the colour gradient gently "breathes",
+   and a soft wave of light drifts across the triangle pattern. */
+body::after {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: -1; height: 420px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M6 24 42 4v20z' fill='%23fff' fill-opacity='.16'/%3E%3Cpath d='M6 24h36v20z' fill='%23fff' fill-opacity='.07'/%3E%3C/svg%3E") 0 0 / 48px 48px;
+  opacity: .42;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent), linear-gradient(100deg, rgba(0, 0, 0, .5), #000 50%, rgba(0, 0, 0, .5));
+  mask-image: linear-gradient(to bottom, #000, transparent), linear-gradient(100deg, rgba(0, 0, 0, .5), #000 50%, rgba(0, 0, 0, .5));
+  -webkit-mask-size: 100% 100%, 200vw 100%; mask-size: 100% 100%, 200vw 100%;
+  -webkit-mask-repeat: no-repeat, repeat-x; mask-repeat: no-repeat, repeat-x;
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  animation: bg-wave 22s linear infinite;
+}
+@keyframes bg-breathe { from { opacity: .34; } to { opacity: .46; } }
+@keyframes bg-wave { from { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; } to { -webkit-mask-position: 0 0, 200vw 0; mask-position: 0 0, 200vw 0; } }
+@media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none !important; } }

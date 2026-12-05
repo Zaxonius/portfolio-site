@@ -1,6 +1,7 @@
 // Single unlisted HD images. Each one has its own root link (keytehipkins.com/<slug>), shared with
 // private galleries, so a slug can belong to either a gallery or an HD image, never both.
 import { galleryIdentity } from './custom-galleries.js';
+import { uploadToCloudinary } from './cloudinary.js';
 export const HD_MAX_BYTES = 10 * 1024 * 1024; // Cloudinary's free-plan limit per image
 export async function slugInUse(env, slug) {
   const [gallery, image] = await Promise.all([
@@ -43,10 +44,7 @@ export async function hdImageRoute({ request, path, env, reply, jsonBody, valida
     const file = form.get('file');
     if (file instanceof File && file.size > HD_MAX_BYTES) return reply({ error: 'The HD image is too large. Please try again.' }, 413);
     if (!(file instanceof File) || !file.size || file.type !== 'image/jpeg') return reply({ error: 'Upload an HD JPEG using the admin page.' }, 400);
-    const upload = new FormData();
-    upload.set('file', file);
-    upload.set('upload_preset', env.CLOUDINARY_UPLOAD_PRESET);
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body: upload });
+    const response = await uploadToCloudinary(env, file);
     const data = await response.json();
     if (!response.ok || !data.secure_url) {
       // Pass Cloudinary's reason through (e.g. a plan's megapixel or file-size limit) so it can be acted on.

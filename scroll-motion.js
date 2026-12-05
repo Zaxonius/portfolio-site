@@ -83,44 +83,7 @@
   request();
 })();
 
-// Cursor light for the background (mouse / trackpad only).
-// A circular "window" follows the pointer; inside it sits a full-size copy of the background moved the
-// opposite way, so the copy stays lined up with the real background. Both only change `transform`,
-// which the graphics card handles without re-styling or re-painting the page.
-(() => {
-  const root = document.documentElement;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const RADIUS = 260;
-  let light, inner;
-  let tx = 0, ty = 0, x = 0, y = 0, frame = 0, started = false, last = 0;
-  const place = () => {
-    light.style.transform = `translate3d(${(x - RADIUS).toFixed(2)}px, ${(y - RADIUS).toFixed(2)}px, 0)`;
-    inner.style.transform = `translate3d(${(RADIUS - x).toFixed(2)}px, ${(RADIUS - y).toFixed(2)}px, 0)`;
-  };
-  const step = now => {
-    // Frame-rate independent easing, so it trails the pointer the same on 60 Hz and 144 Hz screens.
-    const dt = Math.min(64, now - (last || now)); last = now;
-    const k = 1 - Math.pow(1 - 0.16, dt / 16.67 || 1);
-    x += (tx - x) * k; y += (ty - y) * k;
-    place();
-    if (Math.abs(tx - x) + Math.abs(ty - y) > 0.1) frame = requestAnimationFrame(step);
-    else { frame = 0; last = 0; }
-  };
-  addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-    // A real mouse is in use: turn on hover effects (whatever CSS thinks the device supports).
-    root.classList.add('has-mouse');
-    if (reduced) return;
-    if (!light) {
-      light = document.createElement('div'); light.className = 'cursor-light'; light.setAttribute('aria-hidden', 'true');
-      inner = document.createElement('div'); inner.className = 'cursor-light-bg';
-      light.append(inner); document.body.prepend(light);
-    }
-    tx = event.clientX; ty = event.clientY;
-    if (!started) { x = tx; y = ty; started = true; place(); }
-    root.classList.add('pointer-in');
-    if (!frame) frame = requestAnimationFrame(step);
-  }, { passive: true });
-  document.addEventListener('mouseout', event => { if (!event.relatedTarget) root.classList.remove('pointer-in'); });
-  addEventListener('blur', () => root.classList.remove('pointer-in'));
-})();
+// A real mouse is in use: turn on hover effects (touchscreen laptops tell CSS they can't hover).
+addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse' || event.pointerType === 'pen') document.documentElement.classList.add('has-mouse');
+}, { passive: true });

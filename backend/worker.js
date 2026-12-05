@@ -1,5 +1,6 @@
 import { customGalleryRoute } from './custom-galleries.js';
 import { hdImageRoute } from './hd-images.js';
+import { uploadToCloudinary } from './cloudinary.js';
 const categories = new Set(['wildlife', 'sport', 'motorsport', 'other']);
 const encoder = new TextEncoder();
 const now = () => Math.floor(Date.now() / 1000);
@@ -91,10 +92,7 @@ export default {
         const form = await request.formData();
         const file = form.get('file');
         if (!(file instanceof File) || !file.size || file.size > 256 * 1024 || file.type !== 'image/jpeg') return reply({ error: 'Upload a compressed JPEG using the admin page.' }, 400);
-        const upload = new FormData();
-        upload.set('file', file);
-        upload.set('upload_preset', env.CLOUDINARY_UPLOAD_PRESET);
-        const response = await fetch(`https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body: upload });
+        const response = await uploadToCloudinary(env, file);
         const data = await response.json();
         if (!response.ok || !data.secure_url) return reply({ error: 'Image storage could not complete the upload. Please try again.' }, 502);
         return reply({ url: data.secure_url }, 201);

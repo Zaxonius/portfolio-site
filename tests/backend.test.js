@@ -166,3 +166,20 @@ test('HD uploads require a signed-in admin and a JPEG under 10 MB', async () => 
     assert.equal(rejected.status, 502); assert.match((await rejected.json()).error, /maximum megapixels/);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('uploads are signed when the Cloudinary API secret is configured', async () => {
+  const { signUpload } = await import('../backend/cloudinary.js');
+  // Cloudinary's documented example: sorted params joined with &, secret appended, SHA-1.
+  assert.equal(await signUpload({ timestamp: '1315060510', public_id: 'sample_image', eager: 'w_400,h_300,c_pad|w_260,h_200,c_crop' }, 'abcd'), 'bfd09f95f331f558cbd1320e67aa8d488770583e');
+  const { uploadToCloudinary } = await import('../backend/cloudinary.js');
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { sent.push(init.body); return new Response('{}'); };
+  try {
+    const file = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+    await uploadToCloudinary({ CLOUDINARY_CLOUD_NAME: 'c', CLOUDINARY_UPLOAD_PRESET: 'p' }, file);
+    await uploadToCloudinary({ CLOUDINARY_CLOUD_NAME: 'c', CLOUDINARY_UPLOAD_PRESET: 'p', CLOUDINARY_API_KEY: 'k', CLOUDINARY_API_SECRET: 's' }, file);
+  } finally { globalThis.fetch = realFetch; }
+  assert.equal(sent[0].get('signature'), null);
+  assert.equal(sent[1].get('api_key'), 'k'); assert.match(sent[1].get('signature'), /^[a-f0-9]{40}$/); assert.equal(sent[1].get('upload_preset'), 'p');
+});

@@ -8,5 +8,5 @@ await writeFile('dist/_routes.json', JSON.stringify({ version: 1, include: ['/*'
 // Pages automatically serves admin.html at /admin and redirects /admin/ to it.
 // A rewrite to the .html path would conflict with Pages' canonical redirect.
 await rm('dist/_redirects', { force: true });
-await writeFile('dist/_headers', '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n/admin\n  Cache-Control: no-store\n/admin/\n  Cache-Control: no-store\n/admin.html\n  Cache-Control: no-store\n/admin-black-v3.css\n  Cache-Control: no-cache\n/admin.js\n  Cache-Control: no-cache\n/config.js\n  Cache-Control: no-cache\n');
+await writeFile('dist/_headers', '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/admin\n  Cache-Control: no-store\n/admin/\n  Cache-Control: no-store\n/admin.html\n  Cache-Control: no-store\n/admin-black-v3.css\n  Cache-Control: no-cache\n/admin.js\n  Cache-Control: no-cache\n/config.js\n  Cache-Control: no-cache\n');
 console.log('Built static website in dist/ (backend code and backups excluded).');

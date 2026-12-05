@@ -1,6 +1,6 @@
 const API = 'https://photo-api-d1.keytehipkins.workers.dev';
 const escapeHtml = text => String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const pageHeaders = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff' };
+const pageHeaders = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
 async function lookup(kind, slug) {
   const response = await fetch(`${API}/${kind}/${encodeURIComponent(slug)}`, { signal: AbortSignal.timeout(15000) });
   if (response.status === 404) return null;
@@ -24,7 +24,7 @@ export async function onRequest({ request, params, env }) {
       html = (await template(env, request, '/gallery')).replace('<title>Gallery</title>', `<title>${name} | Keyte Hipkins Photography</title>`).replace('<h1 id="category-title"></h1>', `<h1 id="category-title">${name}</h1>`).replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>');
     } else if (hdData) {
       const { title, url } = hdData.image;
-      const preview = url.replace('/upload/', '/upload/w_1200,c_limit,q_auto,f_auto/');
+      const preview = url.replace('/upload/', '/upload/w_1200,q_auto,f_auto/');
       const json = JSON.stringify({ title, url }).replace(/</g, '\\u003c');
       html = (await template(env, request, '/hd'))
         .replace('<title>Photograph | Keyte Hipkins Photography</title>', `<title>${escapeHtml(title)} | Keyte Hipkins Photography</title><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:image" content="${escapeHtml(preview)}"><meta name="twitter:card" content="summary_large_image">`)

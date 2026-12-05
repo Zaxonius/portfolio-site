@@ -73,7 +73,7 @@ function render() {
     const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = selected.has(photo.id);
     checkbox.addEventListener('change', () => { checkbox.checked ? selected.add(photo.id) : selected.delete(photo.id); render(); });
     selectLabel.append(checkbox, document.createTextNode('Select photo')); card.append(selectLabel);
-    const image = document.createElement('img'); image.src = photo.url.replace('/upload/', '/upload/w_500,q_auto,f_auto/'); image.alt = photo.description || 'Photograph'; image.loading = 'lazy';
+    const image = document.createElement('img'); image.src = photo.url.replace('/upload/', '/upload/w_800,q_auto,f_auto/'); image.alt = photo.description || 'Photograph'; image.loading = 'lazy';
     const details = document.createElement('div'); details.className = 'photo-details';
     const caption = document.createElement('p'); caption.textContent = photo.description || 'Untitled photograph';
     const actions = document.createElement('div'); actions.className = 'photo-actions';
@@ -263,7 +263,7 @@ function renderHd() {
   $('hdList').replaceChildren();
   for (const image of hdImages) {
     const item = document.createElement('li');
-    const thumb = document.createElement('img'); thumb.src = image.url.replace('/upload/', '/upload/w_160,h_160,c_fill,q_auto,f_auto/'); thumb.alt = ''; thumb.loading = 'lazy';
+    const thumb = document.createElement('img'); thumb.src = image.url.replace('/upload/', '/upload/w_800,q_auto,f_auto/'); thumb.alt = ''; thumb.loading = 'lazy';
     const text = document.createElement('div');
     const title = document.createElement('p'); title.className = 'hd-title'; title.textContent = image.title;
     const link = document.createElement('a'); link.href = `${window.location.origin}/${image.slug}`; link.textContent = link.href; link.target = '_blank'; link.rel = 'noopener';
