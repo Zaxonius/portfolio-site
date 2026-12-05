@@ -182,3 +182,16 @@ test('uploads are signed when the Cloudinary API secret is configured', async ()
   assert.equal(sent[0].get('signature'), null);
   assert.equal(sent[1].get('api_key'), 'k'); assert.match(sent[1].get('signature'), /^[a-f0-9]{40}$/); assert.equal(sent[1].get('upload_preset'), 'p');
 });
+
+test('weak admin passwords are refused and changing the password signs everyone out', async () => {
+  const { request, env, sqlite } = setup();
+  try {
+    const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+    assert.equal((await request('/session', 'GET', undefined, token)).status, 200);
+    env.ADMIN_PASSWORD = 'a-brand-new-password';
+    assert.equal((await request('/session', 'GET', undefined, token)).status, 401, 'old sessions stop working');
+    assert.equal((await request('/photos', 'POST', photo, token)).status, 401);
+    env.ADMIN_PASSWORD = '0000';
+    assert.equal((await request('/admin-login', 'POST', { password: '0000' })).status, 503, 'short passwords cannot log in');
+  } finally { sqlite.close(); }
+});

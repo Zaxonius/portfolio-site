@@ -7,6 +7,9 @@ const now = () => Math.floor(Date.now() / 1000);
 export async function hash(value) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))), b => b.toString(16).padStart(2, '0')).join('');
 }
+const MIN_PASSWORD = 12;
+// Sessions are tied to the current password: changing the password signs every device out.
+const sessionHash = (token, env) => hash(`${token}:${env.ADMIN_PASSWORD}`);
 export function validatePhoto(body, cloudName) {
   if (!body || (body.gallery !== undefined && !categories.has(body.gallery))) throw new Error('Choose a valid gallery.');
   if (typeof body.description !== 'string' || body.description.length > 500) throw new Error('Captions must be 500 characters or fewer.');
@@ -37,10 +40,12 @@ export default {
     try {
       if (path === '/health' && request.method === 'GET') {
         await env.DB.prepare('SELECT COUNT(*) AS count FROM photos').first();
-        return reply({ ready: Boolean(env.ADMIN_PASSWORD), database: 'd1' });
+        return reply({ ready: (env.ADMIN_PASSWORD || '').length >= MIN_PASSWORD, database: 'd1' });
       }
       if (path === '/admin-login' && request.method === 'POST') {
         if (!env.ADMIN_PASSWORD) return reply({ error: 'Admin login is not configured yet.' }, 503);
+        // A short password can be guessed; refuse to log in until a strong one is set.
+        if (env.ADMIN_PASSWORD.length < MIN_PASSWORD) return reply({ error: `The admin password is too weak. Set a new one of at least ${MIN_PASSWORD} characters (see README).` }, 503);
         const body = await jsonBody(request);
         if (typeof body.password !== 'string' || body.password.length > 256) return reply({ error: 'Enter your password.' }, 400);
         const time = now();
@@ -55,7 +60,7 @@ export default {
         if (mismatch) return reply({ error: 'Incorrect password.' }, 401);
         await env.DB.prepare('DELETE FROM login_attempts WHERE ip_hash = ?').bind(ip).run();
         const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
-        await env.DB.prepare('INSERT INTO sessions(token_hash, expires_at) VALUES (?, ?)').bind(await hash(token), time + 3600).run();
+        await env.DB.prepare('INSERT INTO sessions(token_hash, expires_at) VALUES (?, ?)').bind(await sessionHash(token, env), time + 3600).run();
         return reply({ success: true, token, expiresAt: (time + 3600) * 1000 });
       }
       if ((path === '/photos' || path === '/') && request.method === 'GET') {
@@ -75,9 +80,9 @@ export default {
         return await hdImageRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated: false });
       }
       const bearer = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
-      const tokenHash = bearer ? await hash(bearer) : '';
+      const tokenHash = bearer ? await sessionHash(bearer, env) : '';
       const session = bearer && await env.DB.prepare('SELECT expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?').bind(tokenHash, now()).first();
-      if (!session) return reply({ error: 'Please sign in again.' }, 401);
+      if (!session || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < MIN_PASSWORD) return reply({ error: 'Please sign in again.' }, 401);
       const customResponse = await customGalleryRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated: true });
       if (customResponse) return customResponse;
       const hdResponse = await hdImageRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated: true });

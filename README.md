@@ -8,7 +8,7 @@ Static portfolio hosted by Cloudflare Pages, with a Cloudflare Worker + D1 photo
 - API: `https://photo-api-d1.keytehipkins.workers.dev`.
 - D1: `portfolio-photos`, binding `DB`, located in Oceania.
 - Images: existing Cloudinary account `do3eq8jz9` and upload preset `portfolio-upload`.
-- Admin password: encrypted Worker secret `ADMIN_PASSWORD`. The previous password is preserved.
+- Admin password: encrypted Worker secret `ADMIN_PASSWORD`, at least 12 characters (shorter passwords cannot log in). Changing it signs out every device.
 
 The initial migration imported 118 photo records: wildlife 46, sport 23, motorsport 36, other 13. Every URL, ID, caption and gallery assignment was verified against the source backup. Supabase and the old `photo-api` Worker remain intact for rollback; the new frontend uses D1 exclusively.
 
