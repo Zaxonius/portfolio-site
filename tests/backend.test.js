@@ -207,3 +207,11 @@ test('sign-ins and changes are recorded', async () => {
     assert.deepEqual(sqlite.prepare('SELECT action FROM audit_log ORDER BY id').all().map(r => r.action), ['login failed', 'login ok', 'POST /photos', 'refused POST /photos']);
   } finally { sqlite.close(); }
 });
+
+test('wrong passwords from many places lock login for an hour', async () => {
+  const { request, sqlite, env } = setup();
+  try {
+    for (let i = 0; i < 15; i++) sqlite.prepare("INSERT INTO audit_log(action, ip) VALUES ('login failed', ?)").run('ip' + i);
+    assert.equal((await request('/admin-login', 'POST', { password: 'test-password-only' })).status, 429);
+  } finally { sqlite.close(); }
+});

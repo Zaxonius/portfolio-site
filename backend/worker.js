@@ -63,6 +63,9 @@ export default {
         await env.DB.prepare('DELETE FROM login_attempts WHERE reset_at <= ?').bind(time).run();
         const attempt = await env.DB.prepare(`INSERT INTO login_attempts(ip_hash, attempts, reset_at) VALUES (?, 1, ?) ON CONFLICT(ip_hash) DO UPDATE SET attempts = attempts + 1 RETURNING attempts`).bind(ip, time + 900).first();
         if (attempt.attempts > 5) return reply({ error: 'Too many login attempts. Try again in 15 minutes.' }, 429);
+        // Across all devices: more than 15 wrong passwords in an hour locks login for everyone, so guessing from many places doesn't work.
+        const recentFailures = await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'login failed' AND at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hour')").first();
+        if (recentFailures && recentFailures.n >= 15) return reply({ error: 'Too many login attempts. Try again in an hour.' }, 429);
         const [actual, expected] = await Promise.all([hash(body.password), hash(env.ADMIN_PASSWORD)]);
         let mismatch = 0;
         for (let i = 0; i < actual.length; i++) mismatch |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
