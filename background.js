@@ -7,6 +7,6 @@
   const layer = document.createElement('div');
   layer.className = 'bg-lava';
   layer.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 5; i++) layer.append(document.createElement('span'));
+  for (let i = 0; i < 4; i++) layer.append(document.createElement('span'));
   document.body.prepend(layer);
 })();
