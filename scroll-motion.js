@@ -1,10 +1,10 @@
 // Scroll-linked motion (homepage, galleries, work page):
 // - a thin progress line along the top of the window
-// - the homepage intro drifts away at different speeds and fades as you scroll past it
-// - every photo drifts slightly inside its frame (parallax) as it moves through the screen
-// Where the browser supports CSS scroll-driven animations (Chrome, Edge, Safari), all of this runs
-// in CSS on the compositor, in lock-step with scrolling: no JavaScript per frame, no lag, no jitter
-// (see "SCROLL-DRIVEN" in style.css). Other browsers use the JavaScript fallback below.
+// - the homepage intro (portrait + text) drifts away together and fades as you scroll past it
+// Where the browser supports CSS scroll-driven animations (Chrome, Edge, recent Safari), the intro drift,
+// the soft top/bottom edges and the background drift all run in CSS on the compositor, in lock-step with
+// scrolling: no JavaScript per frame (see "SCROLL-DRIVEN" in style.css). Other browsers use the small
+// JavaScript fallback below, which only moves the progress bar and the intro — nothing per-photo.
 (() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const root = document.documentElement;
@@ -20,30 +20,14 @@
     return;
   }
 
+  // Fallback (browsers without scroll-driven CSS): progress bar + a gentle intro drift. The portrait and
+  // intro text move together so nothing clashes; photos themselves stay still.
   const hero = document.querySelector('.homepage .hero');
   const heroParts = hero ? [
-    [hero.querySelector('.portrait'), 0.18, 1.25],
-    [hero.querySelector('.intro-text'), 0.38, 1.25],
+    [hero.querySelector('.portrait'), 0.15, 1.1],
+    [hero.querySelector('.intro-text'), 0.15, 1.1],
     [hero.querySelector('.scroll-cue'), 0.3, 5]
   ].filter(([el]) => el) : [];
-
-  // Only photos on screen are updated each frame.
-  const visible = new Set();
-  const watcher = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-    for (const entry of entries) entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target);
-    request();
-  }, { rootMargin: '15% 0px' }) : null;
-  const watched = new WeakSet();
-  const watchTiles = () => {
-    if (!watcher) return;
-    for (const tile of document.querySelectorAll('figure.photo-tile:not(.portrait)')) {
-      if (watched.has(tile)) continue;
-      watched.add(tile); watcher.observe(tile);
-    }
-    for (const tile of visible) if (!tile.isConnected) visible.delete(tile);
-  };
-  new MutationObserver(() => { watchTiles(); request(); }).observe(document.body, { childList: true, subtree: true });
-  watchTiles();
 
   let queued = false;
   function request() { if (!queued) { queued = true; requestAnimationFrame(update); } }
@@ -65,18 +49,6 @@
         hero.dataset.out = p >= 1 ? '1' : '0';
       }
     }
-
-    // Read every position first, then write, so the browser lays out once per frame.
-    const moves = [];
-    for (const tile of visible) {
-      const img = tile.querySelector('img');
-      if (!img) continue;
-      const r = tile.getBoundingClientRect();
-      // -1 when the photo enters at the bottom, +1 when it leaves at the top.
-      const p = Math.max(-1, Math.min(1, ((vh / 2) - (r.top + r.height / 2)) / ((vh + r.height) / 2)));
-      moves.push([img, p * 6.5]);
-    }
-    for (const [img, percent] of moves) img.style.translate = `0 ${percent.toFixed(3)}%`;
   }
   addEventListener('scroll', request, { passive: true });
   addEventListener('resize', request);

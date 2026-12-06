@@ -32,9 +32,14 @@ body::before {
 
     height: 420px;
 
-    background: linear-gradient(110deg, #0c1837, #2b4a8a 45%, #6c5e74 72%, #dd7f4a);
+    background:
+        radial-gradient(closest-side, rgba(233, 138, 78, .95), rgba(221, 120, 66, 0)),
+        linear-gradient(110deg, #0c1837, #2b4a8a 45%, #6c5e74 72%, #dd7f4a);
+    background-repeat: no-repeat;
+    background-size: 58% 82%, 100% 100%;
+    background-position: 94% 44%, 0 0;
     opacity: .4;
-    animation: bg-breathe 11s ease-in-out infinite alternate;
+    animation: bg-breathe 11s ease-in-out infinite alternate, glow-move 26s ease-in-out infinite;
 
     -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
     mask-image: linear-gradient(to bottom, #000, transparent);
@@ -367,7 +372,7 @@ figure.photo-tile.loaded img { opacity: 1; transform: none; }
 /* Scroll-linked motion (scroll-motion.js): progress line, hero drift, photo parallax. */
 .scroll-progress { position: fixed; top: 0; left: 0; z-index: 50; width: 100%; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,.35), #fff); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
 .scroll-progress.active { opacity: .85; }
-html.scroll-motion figure.photo-tile img { scale: 1.15; will-change: translate; }
+/* Photo parallax removed: images sit still in their frames so rows don't clash while scrolling. */
 /* The portrait is shown whole: no parallax zoom, so nothing (like the top of the hair) is cropped. */
 html.scroll-motion .portrait.photo-tile img { scale: none; translate: none; }
 /* The portrait does not react to hover (no lift, shadow or brightening). */
@@ -446,13 +451,10 @@ a[href*="youtube.com"]::before { display: block; -webkit-mask-image: url("data:i
 /* ===== SCROLL-DRIVEN (html.scroll-css, set by scroll-motion.js when supported) =====
    Parallax, intro drift and the progress line are tied straight to the scroll position in CSS, so they
    move in exact lock-step with scrolling instead of a frame behind it. */
-@keyframes tile-drift { from { translate: 0 -6.5%; } to { translate: 0 6.5%; } }
-@keyframes hero-portrait-out { 0% { translate: 0 0; opacity: 1; } 80% { opacity: 0; } 100% { translate: 0 18vh; opacity: 0; } }
-@keyframes hero-text-out { 0% { translate: 0 0; opacity: 1; } 80% { opacity: 0; } 100% { translate: 0 38vh; opacity: 0; } }
+@keyframes hero-portrait-out { 0% { translate: 0 0; opacity: 1; } 70% { opacity: 0; } 100% { translate: 0 12vh; opacity: 0; } }
+@keyframes hero-text-out { 0% { translate: 0 0; opacity: 1; } 70% { opacity: 0; } 100% { translate: 0 12vh; opacity: 0; } }
 @keyframes hero-cue-out { 0% { translate: 0 0; opacity: 1; } 20% { opacity: 0; } 100% { translate: 0 30vh; opacity: 0; } }
 @keyframes progress-grow { 0% { transform: scaleX(0); opacity: 0; } 1% { opacity: .85; } 100% { transform: scaleX(1); opacity: .85; } }
-html.scroll-css figure.photo-tile { view-timeline: --tile block; }
-html.scroll-css figure.photo-tile:not(.portrait) img { animation: tile-drift linear both; animation-timeline: --tile; animation-range: cover 0% cover 100%; will-change: auto; }
 html.scroll-css .homepage .hero .portrait { animation: hero-portrait-out linear both; animation-timeline: scroll(root); animation-range: 0px 100vh; }
 html.scroll-css .homepage .hero .intro-text { animation: hero-text-out linear both; animation-timeline: scroll(root); animation-range: 0px 100vh; }
 html.scroll-css .homepage .hero .scroll-cue { animation: hero-cue-out linear both; animation-timeline: scroll(root); animation-range: 0px 100vh; }
@@ -472,7 +474,7 @@ html.scroll-css figure.photo-tile.reveal-pending { transform: none; clip-path: i
 
 /* Background pattern drifts slower than the page (and the cursor light's copy with it). */
 @keyframes bg-drift { to { translate: 0 -110px; } }
-html.scroll-css body::before { animation: bg-breathe 11s ease-in-out infinite alternate, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
+html.scroll-css body::before { animation: bg-breathe 11s ease-in-out infinite alternate, glow-move 26s ease-in-out infinite, bg-drift linear both; animation-timeline: auto, auto, scroll(root); animation-range: normal, normal, 0px 150vh; }
 html.scroll-css body::after { animation: bg-wave 22s linear infinite, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
 
 /* Rises in as it comes into view. */
@@ -530,4 +532,21 @@ body::after {
 }
 @keyframes bg-breathe { from { opacity: .34; } to { opacity: .46; } }
 @keyframes bg-wave { from { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; } to { -webkit-mask-position: 0 0, 200vw 0; mask-position: 0 0, 200vw 0; } }
+/* The orange glow slides from the right edge to the middle, growing and shrinking, on a slow loop. */
+@keyframes glow-move {
+  0%   { background-position: 94% 44%, 0 0; background-size: 52% 78%, 100% 100%; }
+  50%  { background-position: 42% 52%, 0 0; background-size: 86% 120%, 100% 100%; }
+  100% { background-position: 94% 44%, 0 0; background-size: 52% 78%, 100% 100%; }
+}
+/* ===== MOBILE: lighter motion (blur-on-scroll and the pattern wave are the main source of phone jank) ===== */
+@keyframes edge-soften-lite {
+  entry 0% { opacity: .25; transform: translateY(12px); }
+  entry 55% { opacity: 1; transform: none; }
+  exit 45% { opacity: 1; transform: none; }
+  exit 100% { opacity: .25; transform: none; }
+}
+@media (max-width: 768px) {
+  html.scroll-css :is(.photo-row, #galleries-title) { animation-name: edge-soften-lite; }
+  body::after { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none !important; } }
