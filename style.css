@@ -522,26 +522,22 @@ body::after {
 }
 @keyframes bg-breathe { from { opacity: .34; } to { opacity: .46; } }
 @keyframes bg-wave { from { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; } to { -webkit-mask-position: 0 0, 200vw 0; mask-position: 0 0, 200vw 0; } }
-/* ===== LAVA-LAMP BACKGROUND (.bg-lava, built by background.js on every page) =====
-   One giant, soft orange blob over the navy base. It slowly deforms (morphing border-radius)
-   and drifts around the edges of the header, keeping the centre clear. Pure transform + radius,
-   so it stays cheap even on phones. */
+/* ===== AMBIENT GRADIENT GLOW (.bg-lava, built by background.js on every page) =====
+   A single soft orange gradient glow over the navy base — diffuse like the original header
+   gradient, with no hard edge. It slowly drifts around the edges of the header (and gently
+   swells), keeping the centre clear. Pure transform, so it stays cheap even on phones. */
 .bg-lava { position: fixed; top: 0; left: 0; right: 0; height: 560px; z-index: -1; pointer-events: none; overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
-.bg-lava span { position: absolute; display: block; left: 50%; top: 42%; width: 72vw; height: 520px; margin: -260px 0 0 -36vw;
-  filter: blur(90px); opacity: .34; background: #dd7f4a;
-  border-radius: 42% 58% 55% 45% / 48% 42% 58% 52%; will-change: transform, border-radius;
-  animation: blob-move 40s ease-in-out infinite, blob-morph 18s ease-in-out infinite; }
-@keyframes blob-move {
-  0%,100% { transform: translate(-34vw,-18%) scale(1); }
-  25%     { transform: translate(32vw,-14%) scale(1.12); }
-  50%     { transform: translate(30vw,16%) scale(.92); }
-  75%     { transform: translate(-30vw,14%) scale(1.08); }
-}
-@keyframes blob-morph {
-  0%,100% { border-radius: 42% 58% 55% 45% / 48% 42% 58% 52%; }
-  33%     { border-radius: 60% 40% 38% 62% / 55% 60% 40% 45%; }
-  66%     { border-radius: 38% 62% 60% 40% / 62% 38% 55% 45%; }
+.bg-lava span { position: absolute; display: block; left: 50%; top: 40%; width: 96vw; height: 620px; margin: -310px 0 0 -48vw;
+  filter: blur(60px); opacity: .4;
+  background: radial-gradient(60% 60% at 50% 50%, #dd7f4a 0%, rgba(221,127,74,.5) 38%, transparent 68%);
+  will-change: transform;
+  animation: glow-drift 44s ease-in-out infinite; }
+@keyframes glow-drift {
+  0%,100% { transform: translate(-30vw,-16%) scale(1); }
+  25%     { transform: translate(28vw,-12%) scale(1.12); }
+  50%     { transform: translate(26vw,14%) scale(.94); }
+  75%     { transform: translate(-26vw,12%) scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) { .bg-lava span { animation: none !important; } }
 /* ===== MOBILE: lighter motion (blur-on-scroll and the pattern wave are the main source of phone jank) ===== */
