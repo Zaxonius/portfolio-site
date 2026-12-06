@@ -9,6 +9,7 @@ function setup() {
   sqlite.exec(readFileSync(new URL('../backend/schema.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../backend/custom-galleries.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../backend/hd-images.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../backend/work-sections.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../backend/audit-log.sql', import.meta.url), 'utf8'));
   const DB = { prepare(sql) {
     let args = [];

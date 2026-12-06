@@ -46,7 +46,7 @@ async function api(path, options = {}) {
   }
   return data;
 }
-function showPanel() { $('loginBox').hidden = true; $('adminPanel').hidden = false; $('logout').hidden = false; refreshHd(); }
+function showPanel() { $('loginBox').hidden = true; $('adminPanel').hidden = false; $('logout').hidden = false; refreshHd(); refreshWorkSections(); }
 async function refresh() {
   const scope = activeGallery;
   $('refresh').disabled = true; message('libraryStatus', 'Loading your photographs…');
@@ -92,7 +92,7 @@ $('loginForm').addEventListener('submit', async event => {
   finally { $('loginButton').disabled = false; }
 });
 $('logout').addEventListener('click', async () => {
-  if (uploadBusy || settingsBusy || hdBusy) return;
+  if (uploadBusy || settingsBusy || hdBusy || workBusy) return;
   try { await api('/logout', { method: 'POST' }); showLogin(); }
   catch (error) { message('libraryStatus', error.message, 'error'); }
 });
@@ -313,7 +313,111 @@ $('hdForm').addEventListener('submit', async event => {
     message('hdStatus', error.message + (hdUploaded ? ' The photo is already uploaded, so fixing the title and retrying won\'t upload it again.' : ''), 'error');
   } finally { hdBusy = false; controls.forEach(el => el.disabled = false); }
 });
-window.addEventListener('beforeunload', event => { if (uploadBusy || settingsBusy || hdBusy || queue.some(item => item.state !== 'published')) { event.preventDefault(); event.returnValue = ''; } });
+// ===== My work sections: titled carousels on the /work page, images compressed like the main gallery =====
+let workBusy = false, workSections = [];
+async function refreshWorkSections() {
+  try { workSections = await api('/work-sections'); renderWorkSections(); }
+  catch (error) { message('workSectionStatus', 'Could not load work sections: ' + error.message, 'error'); }
+}
+async function addWorkImages(section, files, statusEl) {
+  const images = [...files].filter(file => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size);
+  if (!images.length || workBusy) return;
+  workBusy = true; renderWorkSections();
+  let done = 0, failed = 0;
+  for (const file of images) {
+    try {
+      statusEl.textContent = `Preparing ${done + failed + 1} of ${images.length}…`; statusEl.dataset.state = '';
+      const blob = await compressImage(file);
+      const form = new FormData(); form.append('file', blob, 'work-image.jpg');
+      const { url } = await api('/uploads', { method: 'POST', body: form });
+      await api(`/work-sections/${encodeURIComponent(section.id)}/photos`, { method: 'POST', body: JSON.stringify({ url }) });
+      done++;
+    } catch (error) { failed++; statusEl.textContent = error.message; statusEl.dataset.state = 'error'; if (error.status === 401) break; }
+  }
+  workBusy = false;
+  await refreshWorkSections();
+  const line = document.getElementById(`workStatus-${section.id}`);
+  if (line) { line.textContent = failed ? `${done} added, ${failed} failed.` : `${done} image${done === 1 ? '' : 's'} added.`; line.dataset.state = failed ? 'error' : 'success'; }
+}
+function renderWorkSections() {
+  const list = $('workSectionList'); list.replaceChildren();
+  if (!workSections.length) { const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = 'No work sections yet. Add one above.'; list.append(empty); return; }
+  for (const section of workSections) {
+    const card = document.createElement('article'); card.className = 'work-section-card';
+    const head = document.createElement('div'); head.className = 'work-section-head';
+    const heading = document.createElement('div');
+    const title = document.createElement('h3'); title.textContent = section.title;
+    heading.append(title);
+    if (section.tag) { const tag = document.createElement('p'); tag.className = 'work-section-tag'; tag.textContent = section.tag; heading.append(tag); }
+    const count = document.createElement('p'); count.className = 'work-section-count'; count.textContent = `${section.photos.length} image${section.photos.length === 1 ? '' : 's'}`; heading.append(count);
+    head.append(heading);
+    const actions = document.createElement('div'); actions.className = 'work-section-actions';
+    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'quiet'; edit.textContent = 'Edit'; edit.disabled = workBusy;
+    edit.addEventListener('click', () => editWorkSection(section));
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'quiet'; del.textContent = 'Delete section'; del.disabled = workBusy;
+    del.addEventListener('click', () => deleteWorkSection(section));
+    actions.append(edit, del); head.append(actions); card.append(head);
+
+    if (section.photos.length) {
+      const strip = document.createElement('div'); strip.className = 'work-section-thumbs';
+      for (const image of section.photos) {
+        const wrap = document.createElement('div'); wrap.className = 'work-thumb';
+        const img = document.createElement('img'); img.src = image.url.replace('/upload/', '/upload/w_320,q_auto,f_auto/'); img.alt = ''; img.loading = 'lazy';
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'work-thumb-remove'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Remove image'); remove.disabled = workBusy;
+        remove.addEventListener('click', () => removeWorkImage(section, image));
+        wrap.append(img, remove); strip.append(wrap);
+      }
+      card.append(strip);
+    }
+
+    const add = document.createElement('div'); add.className = 'work-section-add';
+    const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'image/jpeg,image/png,image/webp'; fileInput.multiple = true; fileInput.hidden = true;
+    const status = document.createElement('p'); status.className = 'work-add-status'; status.id = `workStatus-${section.id}`; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    const choose = document.createElement('button'); choose.type = 'button'; choose.textContent = 'Add images'; choose.disabled = workBusy;
+    choose.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => { addWorkImages(section, fileInput.files, status); fileInput.value = ''; });
+    add.append(choose, fileInput, status); card.append(add);
+    list.append(card);
+  }
+}
+async function editWorkSection(section) {
+  if (workBusy) return;
+  const title = prompt('Section title', section.title);
+  if (title === null) return;
+  const tag = prompt('Extra info (optional) — leave blank for none', section.tag || '');
+  if (tag === null) return;
+  workBusy = true; renderWorkSections();
+  try { await api(`/work-sections/${encodeURIComponent(section.id)}`, { method: 'PATCH', body: JSON.stringify({ title, tag }) }); message('workSectionStatus', 'Saved.', 'success'); }
+  catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; await refreshWorkSections(); }
+}
+async function deleteWorkSection(section) {
+  if (workBusy || !confirm(`Delete "${section.title}" and its ${section.photos.length} image${section.photos.length === 1 ? '' : 's'}? This can't be undone.`)) return;
+  workBusy = true; renderWorkSections();
+  try { await api(`/work-sections/${encodeURIComponent(section.id)}`, { method: 'DELETE' }); message('workSectionStatus', 'Section deleted.', 'success'); }
+  catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; await refreshWorkSections(); }
+}
+async function removeWorkImage(section, image) {
+  if (workBusy) return;
+  workBusy = true; renderWorkSections();
+  try { await api(`/work-sections/${encodeURIComponent(section.id)}/photos/${encodeURIComponent(image.id)}`, { method: 'DELETE' }); }
+  catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; await refreshWorkSections(); }
+}
+$('workSectionForm').addEventListener('submit', async event => {
+  event.preventDefault(); if (workBusy) return;
+  const title = $('workSectionTitle').value.trim();
+  if (!title) return;
+  workBusy = true; const controls = [...$('workSectionForm').elements]; controls.forEach(el => el.disabled = true); message('workSectionStatus', 'Adding…');
+  try {
+    await api('/work-sections', { method: 'POST', body: JSON.stringify({ title, tag: $('workSectionTag').value.trim() }) });
+    $('workSectionForm').reset(); message('workSectionStatus', 'Section added. Use “Add images” below to fill it.', 'success');
+    await refreshWorkSections();
+  } catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; controls.forEach(el => el.disabled = false); }
+});
+window.addEventListener('beforeunload', event => { if (uploadBusy || settingsBusy || hdBusy || workBusy || queue.some(item => item.state !== 'published')) { event.preventDefault(); event.returnValue = ''; } });
 if (token && config.useD1) {
   api('/session').then(() => { showPanel(); return refresh(); }).catch(error => { showLogin(); message('loginStatus', error.message, 'error'); });
 } else showLogin();

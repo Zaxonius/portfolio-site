@@ -1,23 +1,47 @@
 .work-page .home-header { position: relative; }
 .work-main { width: 90%; max-width: 1400px; margin: 40px auto 80px; }
-.work-main h1 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 24px; }
-.channel-summary { margin-bottom: 32px; }
-.channel-summary h2 { font-size: 1.4rem; margin: 0; }
+.work-main h1 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 8px; }
 
-.channel-summary h2 a:hover { text-decoration: none; }
-.channel-summary p, .swipe-hint { color: #aaa; font-size: .9rem; line-height: 1.7; }
-.channel-stats { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 24px; }
-.channel-stats[hidden] { display: none; }
-.channel-stats dd { font-size: 1.15rem; margin-bottom: 4px; }
-.channel-stats dt { color: #aaa; font-size: .8rem; }
-.carousel-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.carousel-heading h2 { font-size: 1.1rem; }
-.carousel-controls { display: flex; gap: 10px; }
-.carousel-controls button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff30; border-radius: 50%; background: none; color: white; cursor: pointer; font-size: 1.1rem; }
+/* Each block on the page is a clearly separated, clearly titled section. */
+.work-section { margin-top: 56px; padding-top: 40px; border-top: 1px solid #ffffff1f; }
+.work-section:first-of-type { border-top: 0; }
+.work-section-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.work-section-titles h2 { font-size: clamp(1.35rem, 2.6vw, 1.9rem); margin: 0; }
+.work-section-titles h2 a { color: inherit; }
+.work-section-titles h2 a:hover { text-decoration: none; opacity: .85; }
+.work-section-tag { color: #9aa3b4; font-size: .92rem; line-height: 1.6; margin: 8px 0 0; max-width: 60ch; }
+
+.carousel-controls { display: flex; gap: 10px; flex: 0 0 auto; }
+.carousel-controls button { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #ffffff30; border-radius: 50%; background: none; color: white; cursor: pointer; font-size: 1.1rem; transition: border-color .2s, background .2s; }
+.carousel-controls button:hover:not(:disabled) { border-color: #ffffff80; background: #ffffff12; }
 .carousel-controls button:disabled { opacity: .3; cursor: default; }
+
+/* ZaxTech video carousel */
 .video-carousel { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #555 #111; padding-bottom: 16px; }
 .video-card { flex: 0 0 clamp(240px, 23vw, 300px); scroll-snap-align: start; margin: 0; }
 .video-card iframe { display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; border-radius: 12px; background: #111; }
 .video-card figcaption { margin-top: 12px; font-size: .82rem; line-height: 1.6; color: #aaa; }
-.swipe-hint { margin-top: 16px; font-size: .8rem; }
-@media (max-width: 600px) { .work-main { margin-top: 32px; } .work-main h1 { margin-bottom: 24px; } .video-card { flex-basis: 76vw; } .video-carousel { gap: 20px; } }
+.swipe-hint { margin-top: 16px; font-size: .8rem; color: #8b93a3; }
+.channel-stats { display: flex; flex-wrap: wrap; gap: 32px; margin: 0 0 24px; }
+.channel-stats[hidden] { display: none; }
+.channel-stats dd { font-size: 1.15rem; margin-bottom: 4px; }
+.channel-stats dt { color: #aaa; font-size: .8rem; }
+.simple-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.simple-links:empty { display: none; }
+
+/* Admin-built image sections: a single row that eases each image up as it settles into view. */
+.work-strip { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #555 #111; padding-bottom: 14px; }
+.work-strip img { flex: 0 0 auto; height: clamp(200px, 30vw, 340px); width: auto; max-width: min(88vw, 560px); object-fit: cover; border-radius: 14px; background: #10131c; scroll-snap-align: center; user-select: none;
+  opacity: .55; transform: scale(.95); transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .2, 1); }
+.work-strip img.in-view { opacity: 1; transform: scale(1); }
+
+@media (max-width: 600px) {
+  .work-main { margin-top: 32px; }
+  .work-section { margin-top: 44px; padding-top: 32px; }
+  .work-section-header { align-items: center; }
+  .video-card { flex-basis: 76vw; }
+  .work-strip img { height: clamp(180px, 56vw, 260px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-strip img { transition: none; opacity: 1; transform: none; }
+}
