@@ -522,23 +522,19 @@ body::after {
 }
 @keyframes bg-breathe { from { opacity: .34; } to { opacity: .46; } }
 @keyframes bg-wave { from { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; } to { -webkit-mask-position: 0 0, 200vw 0; mask-position: 0 0, 200vw 0; } }
-/* ===== AMBIENT GRADIENT GLOW (.bg-lava, built by background.js on every page) =====
-   A single soft orange gradient glow over the navy base — diffuse like the original header
-   gradient, with no hard edge. It slowly drifts around the edges of the header (and gently
-   swells), keeping the centre clear. Pure transform, so it stays cheap even on phones. */
+/* ===== AMBIENT EDGE GLOW (.bg-lava, built by background.js on every page) =====
+   The header is almost entirely the navy base; a bit of orange lives at one edge as a soft
+   linear gradient (orange on one side fading to transparent well before the centre). The whole
+   layer rotates slowly, so that orange band slides around the edges while the centre stays navy.
+   Pure transform, so it stays cheap even on phones. */
 .bg-lava { position: fixed; top: 0; left: 0; right: 0; height: 560px; z-index: -1; pointer-events: none; overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
-.bg-lava span { position: absolute; display: block; left: 50%; top: 40%; width: 96vw; height: 620px; margin: -310px 0 0 -48vw;
-  filter: blur(60px); opacity: .4;
-  background: radial-gradient(60% 60% at 50% 50%, #dd7f4a 0%, rgba(221,127,74,.5) 38%, transparent 68%);
+.bg-lava span { position: absolute; display: block; left: 50%; top: 42%; width: 150vw; height: 150vw; margin: -75vw 0 0 -75vw;
+  filter: blur(70px); opacity: .42;
+  background: linear-gradient(90deg, #e2772f 0%, rgba(226,119,47,.4) 15%, transparent 38%, transparent 62%, rgba(226,119,47,.4) 85%, #e2772f 100%);
   will-change: transform;
-  animation: glow-drift 44s ease-in-out infinite; }
-@keyframes glow-drift {
-  0%,100% { transform: translate(-30vw,-16%) scale(1); }
-  25%     { transform: translate(28vw,-12%) scale(1.12); }
-  50%     { transform: translate(26vw,14%) scale(.94); }
-  75%     { transform: translate(-26vw,12%) scale(1.08); }
-}
+  animation: glow-orbit 52s linear infinite; }
+@keyframes glow-orbit { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bg-lava span { animation: none !important; } }
 /* ===== MOBILE: lighter motion (blur-on-scroll and the pattern wave are the main source of phone jank) ===== */
 @keyframes edge-soften-lite {
