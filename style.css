@@ -10,7 +10,7 @@
 /* BODY */
 
 body {
-    background: black;
+    background: #111f42;
     color: white;
 
     font-family: 'Manrope', Arial, sans-serif;
@@ -19,25 +19,20 @@ body {
     overflow-x: hidden;
 }
 
-/* Business card gradient and triangle pattern, fixed at the top of the window and fading to black. */
+/* Black gradient fixed across the bottom of the window, fading the navy base + orange blobs to black. */
 
 body::before {
     content: '';
 
     position: fixed;
-    top: 0;
+    bottom: 0;
     left: 0;
     right: 0;
     z-index: -1;
 
-    height: 420px;
+    height: 55vh;
 
-    background: linear-gradient(115deg, #0c1837 0%, #182c54 48%, #141a2e 100%);
-    opacity: .45;
-    animation: bg-breathe 11s ease-in-out infinite alternate;
-
-    -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
-    mask-image: linear-gradient(to bottom, #000, transparent);
+    background: linear-gradient(to bottom, transparent, #000 92%);
 
     pointer-events: none;
 }
@@ -469,7 +464,6 @@ html.scroll-css figure.photo-tile.reveal-pending { transform: none; clip-path: i
 
 /* Background pattern drifts slower than the page (and the cursor light's copy with it). */
 @keyframes bg-drift { to { translate: 0 -110px; } }
-html.scroll-css body::before { animation: bg-breathe 11s ease-in-out infinite alternate, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
 html.scroll-css .bg-lava { animation: bg-drift linear both; animation-timeline: scroll(root); animation-range: 0px 150vh; }
 html.scroll-css body::after { animation: bg-wave 22s linear infinite, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
 
