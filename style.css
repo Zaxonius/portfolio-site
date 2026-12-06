@@ -32,14 +32,9 @@ body::before {
 
     height: 420px;
 
-    background:
-        radial-gradient(closest-side, rgba(233, 138, 78, .95), rgba(221, 120, 66, 0)),
-        linear-gradient(110deg, #0c1837, #2b4a8a 45%, #6c5e74 72%, #dd7f4a);
-    background-repeat: no-repeat;
-    background-size: 58% 82%, 100% 100%;
-    background-position: 94% 44%, 0 0;
-    opacity: .4;
-    animation: bg-breathe 11s ease-in-out infinite alternate, glow-move 26s ease-in-out infinite;
+    background: linear-gradient(115deg, #0c1837 0%, #182c54 48%, #141a2e 100%);
+    opacity: .45;
+    animation: bg-breathe 11s ease-in-out infinite alternate;
 
     -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
     mask-image: linear-gradient(to bottom, #000, transparent);
@@ -474,7 +469,8 @@ html.scroll-css figure.photo-tile.reveal-pending { transform: none; clip-path: i
 
 /* Background pattern drifts slower than the page (and the cursor light's copy with it). */
 @keyframes bg-drift { to { translate: 0 -110px; } }
-html.scroll-css body::before { animation: bg-breathe 11s ease-in-out infinite alternate, glow-move 26s ease-in-out infinite, bg-drift linear both; animation-timeline: auto, auto, scroll(root); animation-range: normal, normal, 0px 150vh; }
+html.scroll-css body::before { animation: bg-breathe 11s ease-in-out infinite alternate, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
+html.scroll-css .bg-lava { animation: bg-drift linear both; animation-timeline: scroll(root); animation-range: 0px 150vh; }
 html.scroll-css body::after { animation: bg-wave 22s linear infinite, bg-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 150vh; }
 
 /* Rises in as it comes into view. */
@@ -532,12 +528,24 @@ body::after {
 }
 @keyframes bg-breathe { from { opacity: .34; } to { opacity: .46; } }
 @keyframes bg-wave { from { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; } to { -webkit-mask-position: 0 0, 200vw 0; mask-position: 0 0, 200vw 0; } }
-/* The orange glow slides from the right edge to the middle, growing and shrinking, on a slow loop. */
-@keyframes glow-move {
-  0%   { background-position: 94% 44%, 0 0; background-size: 52% 78%, 100% 100%; }
-  50%  { background-position: 42% 52%, 0 0; background-size: 86% 120%, 100% 100%; }
-  100% { background-position: 94% 44%, 0 0; background-size: 52% 78%, 100% 100%; }
-}
+/* ===== LAVA-LAMP BACKGROUND (.bg-lava, built by background.js on every page) =====
+   Soft blobs in the business-card palette (navy base, blues, purple, orange) drift, overlap and slowly
+   turn behind the header, so the colours shift around instead of sitting still. Pure transform, so it
+   stays cheap even on phones. */
+.bg-lava { position: fixed; top: 0; left: 0; right: 0; height: 460px; z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 48%, transparent); mask-image: linear-gradient(to bottom, #000 48%, transparent); }
+.bg-lava span { position: absolute; display: block; filter: blur(32px); opacity: .5; will-change: transform; }
+.bg-lava span:nth-child(1) { width: 48vw; height: 340px; left: -6vw; top: -8%; background: radial-gradient(closest-side, #2b4a8a, transparent 72%); animation: lava-a 38s ease-in-out infinite; }
+.bg-lava span:nth-child(2) { width: 34vw; height: 300px; right: -4vw; top: 6%; opacity: .4; background: radial-gradient(closest-side, #dd7f4a, transparent 70%); animation: lava-b 46s ease-in-out infinite; }
+.bg-lava span:nth-child(3) { width: 42vw; height: 320px; left: 28vw; top: 12%; background: radial-gradient(closest-side, #6c5e74, transparent 72%); animation: lava-c 42s ease-in-out infinite; }
+.bg-lava span:nth-child(4) { width: 30vw; height: 260px; left: 50vw; top: -6%; background: radial-gradient(closest-side, #2b4a8a, transparent 72%); animation: lava-d 54s ease-in-out infinite; }
+.bg-lava span:nth-child(5) { width: 24vw; height: 220px; left: 14vw; top: 10%; opacity: .34; background: radial-gradient(closest-side, #dd7f4a, transparent 70%); animation: lava-e 50s ease-in-out infinite; }
+@keyframes lava-a { 0%,100% { transform: translate(0,0) rotate(0deg) scale(1); } 33% { transform: translate(26vw,16%) rotate(120deg) scale(1.18); } 66% { transform: translate(10vw,-12%) rotate(240deg) scale(.92); } }
+@keyframes lava-b { 0%,100% { transform: translate(0,0) rotate(0deg) scale(1); } 30% { transform: translate(-30vw,12%) rotate(-130deg) scale(1.22); } 65% { transform: translate(-12vw,-14%) rotate(-250deg) scale(.9); } }
+@keyframes lava-c { 0%,100% { transform: translate(0,0) rotate(0deg) scale(1); } 40% { transform: translate(-22vw,-10%) rotate(140deg) scale(1.2); } 70% { transform: translate(18vw,14%) rotate(250deg) scale(.95); } }
+@keyframes lava-d { 0%,100% { transform: translate(0,0) rotate(0deg) scale(1); } 35% { transform: translate(-28vw,18%) rotate(-120deg) scale(1.25); } 68% { transform: translate(-6vw,-12%) rotate(-230deg) scale(.95); } }
+@keyframes lava-e { 0%,100% { transform: translate(0,0) rotate(0deg) scale(1); } 32% { transform: translate(34vw,14%) rotate(130deg) scale(1.3); } 64% { transform: translate(16vw,-10%) rotate(260deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .bg-lava span { animation: none !important; } }
 /* ===== MOBILE: lighter motion (blur-on-scroll and the pattern wave are the main source of phone jank) ===== */
 @keyframes edge-soften-lite {
   entry 0% { opacity: .25; transform: translateY(12px); }
