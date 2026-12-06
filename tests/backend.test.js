@@ -203,7 +203,8 @@ test('sign-ins and changes are recorded', async () => {
     await request('/admin-login', 'POST', { password: 'wrong' });
     const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
     await request('/photos', 'POST', photo, token);
-    await request('/photos', 'POST', photo);
+    await request('/photos', 'POST', photo); // no token: rejected with no database write at all
+    await request('/photos', 'POST', photo, 'f'.repeat(64)); // a presented but invalid token is recorded
     assert.deepEqual(sqlite.prepare('SELECT action FROM audit_log ORDER BY id').all().map(r => r.action), ['login failed', 'login ok', 'POST /photos', 'refused POST /photos']);
   } finally { sqlite.close(); }
 });

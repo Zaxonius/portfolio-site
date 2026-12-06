@@ -48,7 +48,7 @@ export default {
     if (request.method !== 'GET' && origin && !allowed.includes(origin)) return reply({ error: 'Origin not allowed.' }, 403);
     try {
       if (path === '/health' && request.method === 'GET') {
-        await env.DB.prepare('SELECT COUNT(*) AS count FROM photos').first();
+        await env.DB.prepare('SELECT 1').first();
         return reply({ ready: (env.ADMIN_PASSWORD || '').length >= MIN_PASSWORD, database: 'd1' });
       }
       if (path === '/admin-login' && request.method === 'POST') {
@@ -61,6 +61,7 @@ export default {
         const ip = await hash(request.headers.get('CF-Connecting-IP') || 'local');
         await env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(time).run();
         await env.DB.prepare('DELETE FROM login_attempts WHERE reset_at <= ?').bind(time).run();
+        await env.DB.prepare("DELETE FROM audit_log WHERE at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')").run();
         const attempt = await env.DB.prepare(`INSERT INTO login_attempts(ip_hash, attempts, reset_at) VALUES (?, 1, ?) ON CONFLICT(ip_hash) DO UPDATE SET attempts = attempts + 1 RETURNING attempts`).bind(ip, time + 900).first();
         if (attempt.attempts > 5) return reply({ error: 'Too many login attempts. Try again in 15 minutes.' }, 429);
         // Across all devices: more than 15 wrong passwords in an hour locks login for everyone, so guessing from many places doesn't work.
@@ -96,7 +97,7 @@ export default {
       const tokenHash = bearer ? await sessionHash(bearer, env) : '';
       const session = bearer && await env.DB.prepare('SELECT expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?').bind(tokenHash, now()).first();
       if (!session || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < MIN_PASSWORD) {
-        if (request.method !== 'GET') await audit(env, request, `refused ${request.method} ${path}`);
+        if (request.method !== 'GET' && bearer) await audit(env, request, `refused ${request.method} ${path}`);
         return reply({ error: 'Please sign in again.' }, 401);
       }
       if (request.method !== 'GET') await audit(env, request, `${request.method} ${path}`);
