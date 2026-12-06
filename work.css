@@ -2,34 +2,40 @@
 .work-main { width: 90%; max-width: 1400px; margin: 40px auto 80px; }
 .work-main h1 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 8px; }
 
-/* Each block on the page is a clearly separated, clearly titled section. */
+/* Each module is a clearly separated, clearly titled section. */
 .work-section { margin-top: 56px; padding-top: 40px; border-top: 1px solid #ffffff1f; }
-.work-section:first-of-type { border-top: 0; }
-.work-section-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
-.work-section-titles h2 { font-size: clamp(1.35rem, 2.6vw, 1.9rem); margin: 0; }
-.work-section-titles h2 a { color: inherit; }
-.work-section-titles h2 a:hover { text-decoration: none; opacity: .85; }
-.work-section-tag { color: #9aa3b4; font-size: .92rem; line-height: 1.6; margin: 8px 0 0; max-width: 60ch; }
+.work-section:first-of-type { border-top: 0; margin-top: 28px; padding-top: 0; }
+.work-section-header { margin-bottom: 20px; }
+.work-section-titles h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); margin: 0; }
+.work-section-tag { color: #9aa3b4; font-size: .95rem; line-height: 1.6; margin: 8px 0 0; max-width: 70ch; }
 
-.carousel-controls { display: flex; gap: 10px; flex: 0 0 auto; }
+/* Social / profile link buttons. */
+.work-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 26px; }
+.work-link { display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px; border: 1px solid #ffffff2e; border-radius: 999px; color: #fff; font-size: .9rem; text-decoration: none; transition: border-color .2s, background .2s, transform .12s; }
+.work-link:hover { border-color: #ffffff7a; background: #ffffff12; }
+.work-link:active { transform: scale(.97); }
+.work-link svg { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
+
+/* Carousel arrows (shared with the image and embed rows). */
+.carousel-controls { display: flex; gap: 10px; margin-bottom: 14px; }
 .carousel-controls button { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #ffffff30; border-radius: 50%; background: none; color: white; cursor: pointer; font-size: 1.1rem; transition: border-color .2s, background .2s; }
 .carousel-controls button:hover:not(:disabled) { border-color: #ffffff80; background: #ffffff12; }
 .carousel-controls button:disabled { opacity: .3; cursor: default; }
 
-/* ZaxTech video carousel */
-.video-carousel { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #555 #111; padding-bottom: 16px; }
-.video-card { flex: 0 0 clamp(240px, 23vw, 300px); scroll-snap-align: start; margin: 0; }
-.video-card iframe { display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; border-radius: 12px; background: #111; }
-.video-card figcaption { margin-top: 12px; font-size: .82rem; line-height: 1.6; color: #aaa; }
-.swipe-hint { margin-top: 16px; font-size: .8rem; color: #8b93a3; }
-.channel-stats { display: flex; flex-wrap: wrap; gap: 32px; margin: 0 0 24px; }
-.channel-stats[hidden] { display: none; }
-.channel-stats dd { font-size: 1.15rem; margin-bottom: 4px; }
-.channel-stats dt { color: #aaa; font-size: .8rem; }
-.simple-links { display: flex; flex-wrap: wrap; gap: 16px; }
-.simple-links:empty { display: none; }
+.work-media { margin-bottom: 8px; }
+.work-media + .work-media { margin-top: 28px; }
 
-/* Admin-built image sections: a single row that eases each image up as it settles into view. */
+/* Embedded posts & videos. */
+.work-embeds { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #555 #111; padding-bottom: 14px; align-items: flex-start; }
+.embed-card { flex: 0 0 auto; scroll-snap-align: start; border-radius: 14px; overflow: hidden; background: #0c0f16; opacity: .5; transition: opacity .55s ease; }
+.embed-card.in-view { opacity: 1; }
+.embed-card iframe { display: block; border: 0; }
+.embed-landscape iframe { width: clamp(300px, 62vw, 540px); aspect-ratio: 16 / 9; height: auto; }
+.embed-portrait iframe { height: clamp(380px, 64vh, 520px); aspect-ratio: 9 / 16; width: auto; }
+.embed-native { width: 330px; max-width: 86vw; background: transparent; }
+.embed-native .instagram-media, .embed-native .tiktok-embed { min-width: 0 !important; width: 100% !important; margin: 0 !important; }
+
+/* Uploaded-image carousel: eases each image up as it settles into view. */
 .work-strip { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #555 #111; padding-bottom: 14px; }
 .work-strip img { flex: 0 0 auto; height: clamp(200px, 30vw, 340px); width: auto; max-width: min(88vw, 560px); object-fit: cover; border-radius: 14px; background: #10131c; scroll-snap-align: center; user-select: none;
   opacity: .55; transform: scale(.95); transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .2, 1); }
@@ -38,10 +44,10 @@
 @media (max-width: 600px) {
   .work-main { margin-top: 32px; }
   .work-section { margin-top: 44px; padding-top: 32px; }
-  .work-section-header { align-items: center; }
-  .video-card { flex-basis: 76vw; }
+  .embed-landscape iframe { width: 82vw; }
+  .embed-portrait iframe { height: 72vh; }
   .work-strip img { height: clamp(180px, 56vw, 260px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .work-strip img { transition: none; opacity: 1; transform: none; }
+  .embed-card, .work-strip img { transition: none; opacity: 1; transform: none; }
 }

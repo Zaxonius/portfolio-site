@@ -148,7 +148,7 @@ export default {
       }
       return reply({ error: 'Not found.' }, 404);
     } catch (error) {
-      if (/Choose|Captions|Invalid|Use an image|Send JSON|Request is|Gallery name|gallery name is reserved|Title must|Details must|title is reserved/.test(error.message)) return reply({ error: error.message }, 400);
+      if (/Choose|Captions|Invalid|Use an image|Send JSON|Request is|Gallery name|gallery name is reserved|Title must|Details must|title is reserved|Enter a valid link|Label must|Paste |That does not look|Open the TikTok|Supported embeds/.test(error.message)) return reply({ error: error.message }, 400);
       console.error('API request failed:', error.message);
       return reply({ error: 'The photo service is temporarily unavailable. Please try again.' }, 503);
     }

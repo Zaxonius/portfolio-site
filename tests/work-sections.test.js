@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import worker from '../backend/worker.js';
+import { parseEmbed, linkInput } from '../backend/work-sections.js';
 const origin = 'http://localhost:8080';
 function setup() {
   const sqlite = new DatabaseSync(':memory:');
@@ -80,4 +81,86 @@ test('work sections: public listing, admin create/add/delete, and isolation from
   // A missing section 404s rather than erroring.
   assert.equal((await request('/work-sections/nope/photos', 'POST', { url: image('a') }, token)).status, 404);
   sqlite.close();
+});
+
+test('work sections: social links add/list/validate/delete', async () => {
+  const { request } = setup();
+  const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+  const section = await (await request('/work-sections', 'POST', { title: 'ZaxTech' }, token)).json();
+
+  // Invalid platform and non-https URLs are rejected.
+  assert.equal((await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'myspace', url: 'https://x.com/z' }, token)).status, 400);
+  assert.equal((await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'x', url: 'http://x.com/z' }, token)).status, 400);
+  assert.equal((await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'x', url: 'https://x.com/z', label: 'y'.repeat(41) }, token)).status, 400, 'label length capped');
+
+  // Add two links; a signed-in session is required.
+  assert.equal((await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'youtube', url: 'https://www.youtube.com/@zaxtechnology' })).status, 401);
+  const yt = await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'youtube', url: 'https://www.youtube.com/@zaxtechnology' }, token);
+  assert.equal(yt.status, 201);
+  const ytLink = await yt.json();
+  assert.equal(ytLink.platform, 'youtube');
+  await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'tiktok', url: 'https://www.tiktok.com/@zaxtech', label: 'TikTok' }, token);
+
+  const list = await (await request('/work-sections')).json();
+  assert.deepEqual(list[0].links.map(l => l.platform), ['youtube', 'tiktok']);
+  assert.equal(list[0].links[1].label, 'TikTok');
+
+  // Re-adding the same URL updates in place (no duplicate).
+  await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'youtube', url: 'https://www.youtube.com/@zaxtechnology', label: 'Subscribe' }, token);
+  const relisted = await (await request('/work-sections')).json();
+  assert.equal(relisted[0].links.length, 2);
+  assert.equal(relisted[0].links.find(l => l.platform === 'youtube').label, 'Subscribe');
+
+  // Delete a link.
+  assert.equal((await request(`/work-sections/${section.id}/links/${ytLink.id}`, 'DELETE', undefined, token)).status, 200);
+  assert.deepEqual((await (await request('/work-sections')).json())[0].links.map(l => l.platform), ['tiktok']);
+});
+
+test('work sections: embeds add/list/parse/delete and section cascade', async () => {
+  const { request, sqlite } = setup();
+  const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+  const section = await (await request('/work-sections', 'POST', { title: 'Feed' }, token)).json();
+
+  // A signed-in session is required; unsupported and malformed links are rejected.
+  assert.equal((await request(`/work-sections/${section.id}/embeds`, 'POST', { url: 'https://www.youtube.com/shorts/Y6SO87Yj_JE' })).status, 401);
+  assert.equal((await request(`/work-sections/${section.id}/embeds`, 'POST', { url: 'https://example.com/post/1' }, token)).status, 400);
+  assert.equal((await request(`/work-sections/${section.id}/embeds`, 'POST', { url: 'https://vm.tiktok.com/abc' }, token)).status, 400, 'short TikTok links rejected');
+
+  const short = await request(`/work-sections/${section.id}/embeds`, 'POST', { url: 'https://www.youtube.com/shorts/Y6SO87Yj_JE' }, token);
+  assert.equal(short.status, 201);
+  const shortEmbed = await short.json();
+  assert.equal(shortEmbed.platform, 'youtube');
+  assert.equal(shortEmbed.ref, 'Y6SO87Yj_JE');
+  await request(`/work-sections/${section.id}/embeds`, 'POST', { url: 'https://www.instagram.com/reel/CxyZ123/' }, token);
+  await request(`/work-sections/${section.id}/embeds`, 'POST', { url: 'https://www.tiktok.com/@zaxtech/video/7412345678901234567' }, token);
+
+  const list = await (await request('/work-sections')).json();
+  assert.deepEqual(list[0].embeds.map(e => e.platform), ['youtube', 'instagram', 'tiktok']);
+
+  // Delete one embed.
+  assert.equal((await request(`/work-sections/${section.id}/embeds/${shortEmbed.id}`, 'DELETE', undefined, token)).status, 200);
+  assert.equal((await (await request('/work-sections')).json())[0].embeds.length, 2);
+
+  // Deleting the section removes its links and embeds too.
+  await request(`/work-sections/${section.id}/links`, 'POST', { platform: 'x', url: 'https://x.com/zaxtech' }, token);
+  assert.equal((await request(`/work-sections/${section.id}`, 'DELETE', undefined, token)).status, 200);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM work_section_embeds').get().n, 0);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM work_section_links').get().n, 0);
+  sqlite.close();
+});
+
+test('parseEmbed detects each platform; linkInput validates', () => {
+  assert.deepEqual(parseEmbed('https://youtu.be/Y6SO87Yj_JE'), { platform: 'youtube', url: 'https://www.youtube.com/watch?v=Y6SO87Yj_JE', ref: 'Y6SO87Yj_JE' });
+  assert.equal(parseEmbed('https://www.youtube.com/watch?v=Y6SO87Yj_JE').ref, 'Y6SO87Yj_JE');
+  assert.equal(parseEmbed('https://www.youtube.com/shorts/Y6SO87Yj_JE').url, 'https://www.youtube.com/shorts/Y6SO87Yj_JE');
+  assert.deepEqual(parseEmbed('https://instagram.com/p/CxyZ123/'), { platform: 'instagram', url: 'https://www.instagram.com/p/CxyZ123/', ref: 'CxyZ123' });
+  assert.equal(parseEmbed('https://www.tiktok.com/@u/video/7412345678901234567').ref, '7412345678901234567');
+  assert.equal(parseEmbed('https://www.twitch.tv/zaxtech').ref, 'channel:zaxtech');
+  assert.equal(parseEmbed('https://clips.twitch.tv/SomeClipSlug').ref, 'clip:SomeClipSlug');
+  assert.equal(parseEmbed('https://www.twitch.tv/videos/123456789').ref, 'video:123456789');
+  assert.throws(() => parseEmbed('https://example.com/x'));
+  assert.throws(() => parseEmbed('not a url'));
+  assert.deepEqual(linkInput({ platform: 'Website', url: 'https://keytehipkins.com' }), { platform: 'website', url: 'https://keytehipkins.com/', label: '' });
+  assert.throws(() => linkInput({ platform: 'nope', url: 'https://x.com' }));
+  assert.throws(() => linkInput({ platform: 'x', url: 'ftp://x.com' }));
 });

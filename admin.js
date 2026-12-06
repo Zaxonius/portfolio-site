@@ -339,6 +339,15 @@ async function addWorkImages(section, files, statusEl) {
   const line = document.getElementById(`workStatus-${section.id}`);
   if (line) { line.textContent = failed ? `${done} added, ${failed} failed.` : `${done} image${done === 1 ? '' : 's'} added.`; line.dataset.state = failed ? 'error' : 'success'; }
 }
+const LINK_TYPES = [['youtube', 'YouTube'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['twitch', 'Twitch'], ['x', 'X'], ['facebook', 'Facebook'], ['website', 'Website']];
+const linkTypeName = platform => (LINK_TYPES.find(([value]) => value === platform) || [, platform])[1];
+function removeChip(label, onRemove) {
+  const chip = document.createElement('span'); chip.className = 'work-chip';
+  const text = document.createElement('span'); text.className = 'work-chip-text'; text.textContent = label;
+  const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'work-chip-remove'; remove.textContent = '×'; remove.setAttribute('aria-label', `Remove ${label}`); remove.disabled = workBusy;
+  remove.addEventListener('click', onRemove);
+  chip.append(text, remove); return chip;
+}
 function renderWorkSections() {
   const list = $('workSectionList'); list.replaceChildren();
   if (!workSections.length) { const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = 'No work sections yet. Add one above.'; list.append(empty); return; }
@@ -349,8 +358,9 @@ function renderWorkSections() {
     const title = document.createElement('h3'); title.textContent = section.title;
     heading.append(title);
     if (section.tag) { const tag = document.createElement('p'); tag.className = 'work-section-tag'; tag.textContent = section.tag; heading.append(tag); }
-    const count = document.createElement('p'); count.className = 'work-section-count'; count.textContent = `${section.photos.length} image${section.photos.length === 1 ? '' : 's'}`; heading.append(count);
-    head.append(heading);
+    const count = document.createElement('p'); count.className = 'work-section-count';
+    count.textContent = `${section.links.length} link${section.links.length === 1 ? '' : 's'} · ${section.embeds.length} embed${section.embeds.length === 1 ? '' : 's'} · ${section.photos.length} image${section.photos.length === 1 ? '' : 's'}`;
+    heading.append(count); head.append(heading);
     const actions = document.createElement('div'); actions.className = 'work-section-actions';
     const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'quiet'; edit.textContent = 'Edit'; edit.disabled = workBusy;
     edit.addEventListener('click', () => editWorkSection(section));
@@ -358,6 +368,42 @@ function renderWorkSections() {
     del.addEventListener('click', () => deleteWorkSection(section));
     actions.append(edit, del); head.append(actions); card.append(head);
 
+    // Links: social/profile buttons shown in the section header on the work page.
+    const linksGroup = document.createElement('div'); linksGroup.className = 'work-group';
+    const linksLabel = document.createElement('p'); linksLabel.className = 'work-group-label'; linksLabel.textContent = 'Links'; linksGroup.append(linksLabel);
+    if (section.links.length) {
+      const chips = document.createElement('div'); chips.className = 'work-chips';
+      for (const link of section.links) chips.append(removeChip(link.label || linkTypeName(link.platform), () => removeWorkLink(section, link)));
+      linksGroup.append(chips);
+    }
+    const linkForm = document.createElement('div'); linkForm.className = 'work-add-row';
+    const linkType = document.createElement('select'); linkType.setAttribute('aria-label', 'Link type');
+    for (const [value, name] of LINK_TYPES) linkType.append(new Option(name, value));
+    const linkUrl = document.createElement('input'); linkUrl.type = 'url'; linkUrl.placeholder = 'https://…'; linkUrl.setAttribute('aria-label', 'Link URL');
+    const linkLabelInput = document.createElement('input'); linkLabelInput.type = 'text'; linkLabelInput.maxLength = 40; linkLabelInput.placeholder = 'Label (optional)'; linkLabelInput.setAttribute('aria-label', 'Link label');
+    const linkStatus = document.createElement('p'); linkStatus.className = 'work-add-status'; linkStatus.setAttribute('role', 'status'); linkStatus.setAttribute('aria-live', 'polite');
+    const linkAdd = document.createElement('button'); linkAdd.type = 'button'; linkAdd.textContent = 'Add link'; linkAdd.disabled = workBusy;
+    linkAdd.addEventListener('click', () => addWorkLink(section, { platform: linkType.value, url: linkUrl.value.trim(), label: linkLabelInput.value.trim() }, linkStatus, () => { linkUrl.value = ''; linkLabelInput.value = ''; }));
+    linkForm.append(linkType, linkUrl, linkLabelInput, linkAdd); linksGroup.append(linkForm, linkStatus); card.append(linksGroup);
+
+    // Embeds: pasted posts/videos (YouTube, Instagram, TikTok, Twitch) embedded live in a carousel.
+    const embedGroup = document.createElement('div'); embedGroup.className = 'work-group';
+    const embedLabel = document.createElement('p'); embedLabel.className = 'work-group-label'; embedLabel.textContent = 'Embedded posts & videos'; embedGroup.append(embedLabel);
+    if (section.embeds.length) {
+      const chips = document.createElement('div'); chips.className = 'work-chips';
+      for (const embed of section.embeds) chips.append(removeChip(`${linkTypeName(embed.platform)} · ${embed.url.replace(/^https:\/\/(www\.)?/, '')}`, () => removeWorkEmbed(section, embed)));
+      embedGroup.append(chips);
+    }
+    const embedForm = document.createElement('div'); embedForm.className = 'work-add-row';
+    const embedUrl = document.createElement('input'); embedUrl.type = 'url'; embedUrl.placeholder = 'Paste a YouTube, Instagram, TikTok or Twitch link'; embedUrl.setAttribute('aria-label', 'Post or video link');
+    const embedStatus = document.createElement('p'); embedStatus.className = 'work-add-status'; embedStatus.setAttribute('role', 'status'); embedStatus.setAttribute('aria-live', 'polite');
+    const embedAdd = document.createElement('button'); embedAdd.type = 'button'; embedAdd.textContent = 'Add embed'; embedAdd.disabled = workBusy;
+    embedAdd.addEventListener('click', () => addWorkEmbed(section, embedUrl.value.trim(), embedStatus, () => { embedUrl.value = ''; }));
+    embedForm.append(embedUrl, embedAdd); embedGroup.append(embedForm, embedStatus); card.append(embedGroup);
+
+    // Images: uploaded photos, compressed like the main gallery.
+    const imageGroup = document.createElement('div'); imageGroup.className = 'work-group';
+    const imageLabel = document.createElement('p'); imageLabel.className = 'work-group-label'; imageLabel.textContent = 'Images'; imageGroup.append(imageLabel);
     if (section.photos.length) {
       const strip = document.createElement('div'); strip.className = 'work-section-thumbs';
       for (const image of section.photos) {
@@ -367,18 +413,47 @@ function renderWorkSections() {
         remove.addEventListener('click', () => removeWorkImage(section, image));
         wrap.append(img, remove); strip.append(wrap);
       }
-      card.append(strip);
+      imageGroup.append(strip);
     }
-
     const add = document.createElement('div'); add.className = 'work-section-add';
     const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'image/jpeg,image/png,image/webp'; fileInput.multiple = true; fileInput.hidden = true;
     const status = document.createElement('p'); status.className = 'work-add-status'; status.id = `workStatus-${section.id}`; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
     const choose = document.createElement('button'); choose.type = 'button'; choose.textContent = 'Add images'; choose.disabled = workBusy;
     choose.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => { addWorkImages(section, fileInput.files, status); fileInput.value = ''; });
-    add.append(choose, fileInput, status); card.append(add);
+    add.append(choose, fileInput, status); imageGroup.append(add); card.append(imageGroup);
     list.append(card);
   }
+}
+async function addWorkLink(section, body, statusEl, onDone) {
+  if (workBusy) return;
+  if (!body.url) { statusEl.textContent = 'Enter a link URL.'; statusEl.dataset.state = 'error'; return; }
+  workBusy = true; statusEl.textContent = 'Adding…'; statusEl.dataset.state = ''; renderWorkSections();
+  try { await api(`/work-sections/${encodeURIComponent(section.id)}/links`, { method: 'POST', body: JSON.stringify(body) }); onDone?.(); }
+  catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; await refreshWorkSections(); }
+}
+async function removeWorkLink(section, link) {
+  if (workBusy) return;
+  workBusy = true; renderWorkSections();
+  try { await api(`/work-sections/${encodeURIComponent(section.id)}/links/${encodeURIComponent(link.id)}`, { method: 'DELETE' }); }
+  catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; await refreshWorkSections(); }
+}
+async function addWorkEmbed(section, url, statusEl, onDone) {
+  if (workBusy) return;
+  if (!url) { statusEl.textContent = 'Paste a link first.'; statusEl.dataset.state = 'error'; return; }
+  workBusy = true; statusEl.textContent = 'Adding…'; statusEl.dataset.state = ''; renderWorkSections();
+  try { await api(`/work-sections/${encodeURIComponent(section.id)}/embeds`, { method: 'POST', body: JSON.stringify({ url }) }); onDone?.(); }
+  catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; await refreshWorkSections(); }
+}
+async function removeWorkEmbed(section, embed) {
+  if (workBusy) return;
+  workBusy = true; renderWorkSections();
+  try { await api(`/work-sections/${encodeURIComponent(section.id)}/embeds/${encodeURIComponent(embed.id)}`, { method: 'DELETE' }); }
+  catch (error) { message('workSectionStatus', error.message, 'error'); }
+  finally { workBusy = false; await refreshWorkSections(); }
 }
 async function editWorkSection(section) {
   if (workBusy) return;
@@ -392,7 +467,7 @@ async function editWorkSection(section) {
   finally { workBusy = false; await refreshWorkSections(); }
 }
 async function deleteWorkSection(section) {
-  if (workBusy || !confirm(`Delete "${section.title}" and its ${section.photos.length} image${section.photos.length === 1 ? '' : 's'}? This can't be undone.`)) return;
+  if (workBusy || !confirm(`Delete "${section.title}" and all its links, embeds and images? This can't be undone.`)) return;
   workBusy = true; renderWorkSections();
   try { await api(`/work-sections/${encodeURIComponent(section.id)}`, { method: 'DELETE' }); message('workSectionStatus', 'Section deleted.', 'success'); }
   catch (error) { message('workSectionStatus', error.message, 'error'); }
