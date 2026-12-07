@@ -1,5 +1,5 @@
 .work-page .home-header { position: relative; }
-.work-main { width: 90%; max-width: 1400px; margin: 40px auto 80px; }
+.work-main { width: 90%; max-width: var(--content-max); margin: 40px auto 80px; }
 .work-main h1 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 8px; }
 
 /* Each module is a clearly separated, clearly titled section. */
@@ -11,10 +11,10 @@
 
 /* Social / profile link buttons. */
 .work-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 26px; }
-.work-link { display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px; border: 1px solid #ffffff2e; border-radius: 999px; color: #fff; font-size: .9rem; text-decoration: none; transition: border-color .2s, background .2s, transform .12s; }
+.work-link { display: inline-flex; align-items: center; gap: .65em; padding: .6em 1.1em; border: 1px solid #ffffff2e; border-radius: 999px; color: #fff; font-size: .95rem; text-decoration: none; transition: border-color .2s, background .2s, transform .12s; }
 .work-link:hover { border-color: #ffffff7a; background: #ffffff12; }
 .work-link:active { transform: scale(.97); }
-.work-link svg { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
+.work-link svg { width: 1.2em; height: 1.2em; fill: currentColor; flex: 0 0 auto; }
 
 /* Carousel arrows (shared with the image and embed rows). */
 .carousel-controls { display: flex; gap: 10px; margin-bottom: 14px; }

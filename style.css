@@ -93,7 +93,7 @@ body.fade-out {
 
 .category-grid {
     width: 90%;
-    max-width: 1400px;
+    max-width: var(--content-max);
 
     margin: auto;
     margin-bottom: 120px;
@@ -190,7 +190,7 @@ body.fade-out {
 
 .gallery {
     width: 90%;
-    max-width: 1400px;
+    max-width: var(--content-max);
 
     margin: auto;
     margin-bottom: 120px;
@@ -300,7 +300,7 @@ body.fade-out {
 .logo-mark { width: 40px; height: 40px; display: block; object-fit: contain; }
 
 .topbar { padding: 28px 5%; }
-.gallery-title { max-width: 1400px; margin-top: 70px; margin-bottom: 48px; }
+.gallery-title { max-width: var(--content-max); margin-top: 70px; margin-bottom: 48px; }
 .back-button { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; }
 .back-button span { transition: transform .2s ease; }
 .back-button:hover span { transform: translateX(-4px); }
@@ -326,9 +326,11 @@ body.fade-out {
 .photo-rows .photo-tile img { display: block; width: 100%; object-fit: contain; }
 
 /* ===== MOTION & SCROLLBAR (site-wide) ===== */
-:root { --ease-out: cubic-bezier(.16, 1, .3, 1); }
+:root { --ease-out: cubic-bezier(.16, 1, .3, 1); --content-max: 2300px; }
 /* No visible scrollbar on any page; scrolling by wheel, trackpad, touch and keyboard still works. */
-html { scrollbar-width: none; -ms-overflow-style: none; }
+/* Fluid base size: unchanged at/below ~1080p (16px floor), scales up on larger/2K+ screens so the
+   whole layout — type, spacing, buttons (all rem/em based) — grows to fill the screen, capped on 4K. */
+html { scrollbar-width: none; -ms-overflow-style: none; font-size: clamp(16px, 0.94vw - 2px, 24px); }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* Page enter/exit use opacity only: a transform on <body> breaks full-screen overlays. */
 body, body.fade-in, body.fade-out { transform: none !important; }
@@ -388,8 +390,8 @@ img, svg, a { -webkit-user-drag: none; }
    Quiet "glass" pills instead of solid white blocks: thin light border, faint frosted fill, white text,
    a small arrow that nudges on hover, and a gentle press. */
 .link-button, .white-button, .gallery-status button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
-  min-height: 44px; padding: 11px 22px; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: .85em;
+  min-height: 3.1em; padding: .78em 1.55em; margin: 0;
   border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .025));
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -406,7 +408,7 @@ img, svg, a { -webkit-user-drag: none; }
   transform: translateY(-1px); text-decoration: none; color: #fff;
 }
 /* Button icons: the logo/symbol of where the button leads (mail, Instagram, YouTube, more photos). */
-.link-button::before, .white-button::before { content: ''; display: none; flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; transition: transform .4s var(--ease-out); }
+.link-button::before, .white-button::before { content: ''; display: none; flex: none; width: 1.25em; height: 1.25em; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; transition: transform .4s var(--ease-out); }
 .link-button:hover::before, .white-button:hover::before { transform: scale(1.1); }
 a[href^="mailto:"]::before { display: block; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2.5'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2.5'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E"); }
 a[href^="tel:"]::before { display: block; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6.5 3h-2A1.5 1.5 0 0 0 3 4.5C3 13 11 21 19.5 21A1.5 1.5 0 0 0 21 19.5v-2a1 1 0 0 0-.8-1l-3.3-.7a1 1 0 0 0-1 .4l-.9 1.2a12.5 12.5 0 0 1-5.7-5.7l1.2-.9a1 1 0 0 0 .4-1L10.5 3.8a1 1 0 0 0-1-.8Z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6.5 3h-2A1.5 1.5 0 0 0 3 4.5C3 13 11 21 19.5 21A1.5 1.5 0 0 0 21 19.5v-2a1 1 0 0 0-.8-1l-3.3-.7a1 1 0 0 0-1 .4l-.9 1.2a12.5 12.5 0 0 1-5.7-5.7l1.2-.9a1 1 0 0 0 .4-1L10.5 3.8a1 1 0 0 0-1-.8Z'/%3E%3C/svg%3E"); }
