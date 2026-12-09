@@ -133,3 +133,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 .work-add-row input[type=url] { flex: 1 1 220px; min-width: 0; }
 .work-add-row input[type=text] { flex: 0 1 180px; min-width: 0; }
 .work-add-row button { flex: 0 0 auto; }
+/* ===== Loading & busy states ===== */
+.spinner { display: inline-block; width: 18px; height: 18px; vertical-align: middle; border-radius: 50%; border: 2px solid #444; border-top-color: #fff; animation: admin-spin .7s linear infinite; }
+@keyframes admin-spin { to { transform: rotate(360deg); } }
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 48px 0; color: #aaa; grid-column: 1 / -1; }
+.loading .spinner { width: 34px; height: 34px; border-width: 3px; }
+.loading p { margin: 0; font-size: 14px; }
+/* Fixed banner that makes it obvious when work is in flight and when it's safe to leave/reload. */
+.busy-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 18px; font-size: 14px; text-align: center; box-shadow: 0 -4px 24px #0009; }
+.busy-banner[hidden] { display: none; }
+.busy-banner.busy { background: #4a3100; color: #ffd890; border-top: 1px solid #ffd89033; }
+.busy-banner.warn { background: #4a2400; color: #ffc38a; border-top: 1px solid #ffc38a33; }
+.busy-banner.safe { background: #123420; color: #9be6ab; border-top: 1px solid #9be6ab33; }
+.busy-banner .spinner { width: 16px; height: 16px; border-color: #ffffff33; border-top-color: #ffd890; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1.6s; } }

@@ -2,6 +2,12 @@ import { publishBatch, applyPhotoChanges, deletePhotos } from './photo-managemen
 import { compressImage, compressHdImage } from './image-preparation.js?v=10';
 const config = window.PORTFOLIO_CONFIG;
 const $ = id => document.getElementById(id);
+function loadingBlock(label) {
+  const d = document.createElement('div'); d.className = 'loading';
+  const s = document.createElement('span'); s.className = 'spinner'; d.append(s);
+  if (label) { const p = document.createElement('p'); p.textContent = label; d.append(p); }
+  return d;
+}
 let token = sessionStorage.getItem('portfolio-session') || '';
 let photos = [], deletingPhotos = [];
 let queue = [], batchScope = null, settingsBusy = false, settingsPhotos = [], settingsScope = '';
@@ -50,6 +56,7 @@ function showPanel() { $('loginBox').hidden = true; $('adminPanel').hidden = fal
 async function refresh() {
   const scope = activeGallery;
   $('refresh').disabled = true; message('libraryStatus', 'Loading your photographs…');
+  $('photoGrid').replaceChildren(loadingBlock('Loading your photographs…'));
   try {
     const [listing, result] = await Promise.all([api('/galleries'), api(scope ? `/galleries/${encodeURIComponent(scope)}` : '/photos')]);
     if (scope !== activeGallery) return;
@@ -57,7 +64,7 @@ async function refresh() {
     if (!Array.isArray(data) || !Array.isArray(listing)) throw new Error('The photo service returned an unexpected response.');
     galleries = listing; photos = data; selected.clear(); galleryOptions(); render(); message('libraryStatus', '');
   }
-  catch (error) { message('libraryStatus', error.message, 'error'); }
+  catch (error) { $('photoGrid').replaceChildren(); message('libraryStatus', error.message, 'error'); }
   finally { $('refresh').disabled = false; }
 }
 function render() {
@@ -492,6 +499,37 @@ $('workSectionForm').addEventListener('submit', async event => {
   } catch (error) { message('workSectionStatus', error.message, 'error'); }
   finally { workBusy = false; controls.forEach(el => el.disabled = false); }
 });
+// ===== Busy banner: at a glance, whether it's safe to leave or reload the page =====
+const busyBanner = $('busyBanner');
+function leaveState() {
+  if (uploadBusy) return { cls: 'busy', spin: true, text: 'Uploading photos — keep this tab open until it finishes.' };
+  if (hdBusy) return { cls: 'busy', spin: true, text: 'Uploading HD image — keep this tab open until it finishes.' };
+  if (settingsBusy || workBusy || galleryBusy) return { cls: 'busy', spin: true, text: 'Saving changes — keep this tab open.' };
+  if (queue.some(item => item.state !== 'published')) return { cls: 'warn', spin: false, text: 'You have photos that aren’t uploaded yet — upload or clear the queue before leaving.' };
+  return null;
+}
+let bannerKey = 'idle', safeTimer;
+function updateBanner() {
+  if (!busyBanner) return;
+  const state = leaveState();
+  const key = state ? state.cls + '|' + state.text : 'idle';
+  if (key === bannerKey) return;
+  const leftBusy = bannerKey.startsWith('busy');
+  bannerKey = key;
+  clearTimeout(safeTimer);
+  if (state) {
+    busyBanner.hidden = false; busyBanner.className = 'busy-banner ' + state.cls; busyBanner.replaceChildren();
+    if (state.spin) { const sp = document.createElement('span'); sp.className = 'spinner'; busyBanner.append(sp); }
+    busyBanner.append(document.createTextNode(state.text));
+  } else if (leftBusy) {
+    // Just finished the last task: confirm it's safe, then fade the banner away.
+    busyBanner.hidden = false; busyBanner.className = 'busy-banner safe'; busyBanner.textContent = '✓ All done — safe to leave or reload.';
+    safeTimer = setTimeout(() => { if (bannerKey === 'idle') busyBanner.hidden = true; }, 5000);
+  } else {
+    busyBanner.hidden = true;
+  }
+}
+if (busyBanner) setInterval(updateBanner, 250);
 window.addEventListener('beforeunload', event => { if (uploadBusy || settingsBusy || hdBusy || workBusy || queue.some(item => item.state !== 'published')) { event.preventDefault(); event.returnValue = ''; } });
 if (token && config.useD1) {
   api('/session').then(() => { showPanel(); return refresh(); }).catch(error => { showLogin(); message('loginStatus', error.message, 'error'); });

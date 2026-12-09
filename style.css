@@ -552,3 +552,25 @@ body::after {
   body::after { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none !important; } }
+
+/* ===== Loading UI (shared) ===== */
+/* A clean ring spinner; use as a <span>/<div> element with class "spinner". */
+.spinner { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: middle; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .16); border-top-color: #e2772f; animation: spin .75s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Centred block: spinner above a short label, for empty content areas while data loads. */
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 60px 0; color: #9aa3b4; font-size: .95rem; }
+.loading .spinner { width: 2.6em; height: 2.6em; border-width: 3px; }
+.loading p { margin: 0; }
+/* Thin top progress bar shown while a page is fetching its data. */
+html::after { content: ''; position: fixed; top: 0; left: 0; z-index: 9999; height: 3px; width: 100%; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, #e2772f, #f4a45f); opacity: 0; pointer-events: none; }
+html.is-loading::after { opacity: 1; animation: load-bar 14s cubic-bezier(.1, .7, .2, 1) forwards; }
+html.load-complete::after { opacity: 0; transform: scaleX(1); transition: transform .25s ease, opacity .4s ease .15s; }
+@keyframes load-bar { 0% { transform: scaleX(0); } 45% { transform: scaleX(.6); } 100% { transform: scaleX(.9); } }
+/* Shimmer placeholder on each photo tile until its image has loaded. */
+figure.photo-tile:not(.loaded)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .07) 50%, transparent 75%); background-size: 220% 100%; animation: shimmer 1.5s linear infinite; pointer-events: none; }
+@keyframes shimmer { to { background-position: -220% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.6s; }
+  html.is-loading::after { animation: none; transform: scaleX(.3); }
+  figure.photo-tile:not(.loaded)::after { animation: none; }
+}

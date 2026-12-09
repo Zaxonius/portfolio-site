@@ -75,8 +75,10 @@ function layoutPhotos() {
   seeMore.hidden = expanded || hidden <= 0;
   seeMore.textContent = `See more photos (${hidden})`;
 }
+const spinnerSpan = () => { const s = document.createElement('span'); s.className = 'spinner'; return s; };
 async function loadPhotos() {
-  galleryStatus.textContent = 'Loading photographs...';
+  document.documentElement.classList.add('is-loading');
+  galleryStatus.replaceChildren(spinnerSpan(), document.createTextNode(' Loading photographs…'));
   try {
     const response = await fetch(`${window.PORTFOLIO_CONFIG.apiUrl}/photos`, { signal: AbortSignal.timeout(20000) });
     if (!response.ok) throw new Error('Photo request failed');
@@ -103,7 +105,9 @@ async function loadPhotos() {
       return card;
     });
     layoutPhotos(); galleryStatus.textContent = photos.length ? '' : 'New photographs are coming soon.';
+    document.documentElement.classList.remove('is-loading'); document.documentElement.classList.add('load-complete'); setTimeout(() => document.documentElement.classList.remove('load-complete'), 600);
   } catch {
+    document.documentElement.classList.remove('is-loading');
     galleryStatus.textContent = 'Could not load the photographs. ';
     const retry = document.createElement('button'); retry.className = 'text-button'; retry.textContent = 'Retry'; retry.addEventListener('click', loadPhotos); galleryStatus.append(retry);
   }

@@ -132,12 +132,18 @@ function renderWorkSection(section) {
   const container = document.getElementById('work-sections');
   const api = window.PORTFOLIO_CONFIG?.apiUrl;
   if (!container || !api) return;
+  document.documentElement.classList.add('is-loading');
+  const loading = document.createElement('div'); loading.className = 'loading';
+  const sp = document.createElement('span'); sp.className = 'spinner'; const lp = document.createElement('p'); lp.textContent = 'Loading…';
+  loading.append(sp, lp); container.append(loading);
+  const finish = () => { document.documentElement.classList.remove('is-loading'); document.documentElement.classList.add('load-complete'); setTimeout(() => document.documentElement.classList.remove('load-complete'), 600); };
   let sections;
   try {
     const response = await fetch(`${api}/work-sections`, { signal: AbortSignal.timeout(20000) });
-    if (!response.ok) return;
+    if (!response.ok) { loading.remove(); finish(); return; }
     sections = await response.json();
-  } catch { return; }
+  } catch { loading.remove(); finish(); return; }
+  loading.remove(); finish();
   if (!Array.isArray(sections)) return;
   const fragment = document.createDocumentFragment();
   for (const section of sections) fragment.append(renderWorkSection(section));

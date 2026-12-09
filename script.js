@@ -3,7 +3,7 @@ window.addEventListener('pageshow', () => { document.body.classList.remove('fade
 document.querySelectorAll('.transition-link').forEach(link => {
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault(); document.body.classList.remove('fade-in'); document.body.classList.add('fade-out');
+    event.preventDefault(); document.body.classList.remove('fade-in'); document.body.classList.add('fade-out'); document.documentElement.classList.add('is-loading');
     setTimeout(() => { window.location.href = link.href; }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
   });
 });
@@ -18,7 +18,8 @@ async function loadGallery() {
   const status = document.createElement('p'); status.className = 'gallery-status'; status.setAttribute('role', 'status'); container.replaceChildren(status);
   if (!custom && !Object.hasOwn(names, category)) { status.textContent = 'Choose a gallery from the home page.'; return; }
   if (!custom) document.getElementById('category-title').textContent = names[category];
-  status.textContent = 'Loading photographs…';
+  document.documentElement.classList.add('is-loading');
+  { const sp = document.createElement('span'); sp.className = 'spinner'; status.replaceChildren(sp, document.createTextNode(' Loading photographs…')); }
   try {
     const config = window.PORTFOLIO_CONFIG;
     const url = custom ? `${config.apiUrl}/galleries/${encodeURIComponent(slug)}` : `${config.apiUrl}/photos?gallery=${encodeURIComponent(category)}`;
@@ -27,9 +28,11 @@ async function loadGallery() {
     const data = await response.json();
     if (custom) { document.getElementById('category-title').textContent = data.gallery.name; document.title = `${data.gallery.name} | Keyte Hipkins Photography`; }
     const photos = custom ? data.photos : data; if (!Array.isArray(photos)) throw new Error('Invalid gallery response');
-    if (!photos.length) { status.textContent = 'New photographs are coming soon.'; return; }
+    if (!photos.length) { status.textContent = 'New photographs are coming soon.'; document.documentElement.classList.remove('is-loading'); return; }
     await renderGalleryRows(container, photos, custom ? data.gallery.name : names[category]);
+    document.documentElement.classList.remove('is-loading'); document.documentElement.classList.add('load-complete'); setTimeout(() => document.documentElement.classList.remove('load-complete'), 600);
   } catch {
+    document.documentElement.classList.remove('is-loading');
     status.textContent = 'We couldn’t load the photographs. Please try again. ';
     const retry = document.createElement('button'); retry.textContent = 'Retry'; retry.addEventListener('click', loadGallery); status.append(retry);
   }

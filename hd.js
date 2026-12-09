@@ -9,10 +9,12 @@
   document.getElementById('hd-title').textContent = data.title;
   image.alt = data.title;
   // The exact uploaded file, untouched: no resized or re-compressed copies.
-  status.textContent = 'Loading full-quality photo…';
+  document.documentElement.classList.add('is-loading');
+  { const sp = document.createElement('span'); sp.className = 'spinner'; status.replaceChildren(sp, document.createTextNode(' Loading full-quality photo…')); }
+  const stopLoading = () => { document.documentElement.classList.remove('is-loading'); document.documentElement.classList.add('load-complete'); setTimeout(() => document.documentElement.classList.remove('load-complete'), 600); };
   const original = new Promise(resolve => {
-    image.addEventListener('load', () => { frame.classList.add('ready'); status.textContent = ''; resolve(image); }, { once: true });
-    image.addEventListener('error', () => { status.textContent = 'Could not load this photograph. Please refresh.'; resolve(null); }, { once: true });
+    image.addEventListener('load', () => { frame.classList.add('ready'); status.textContent = ''; stopLoading(); resolve(image); }, { once: true });
+    image.addEventListener('error', () => { status.textContent = 'Could not load this photograph. Please refresh.'; document.documentElement.classList.remove('is-loading'); resolve(null); }, { once: true });
   });
   image.src = data.url;
 
