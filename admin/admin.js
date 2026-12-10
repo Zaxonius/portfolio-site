@@ -1,6 +1,5 @@
 import { publishBatch, applyPhotoChanges, deletePhotos } from './photo-management.js?v=9';
 import { compressImage, compressHdImage } from './image-preparation.js?v=10';
-const config = window.PORTFOLIO_CONFIG;
 const $ = id => document.getElementById(id);
 function loadingBlock(label) {
   const d = document.createElement('div'); d.className = 'loading';
@@ -8,7 +7,6 @@ function loadingBlock(label) {
   if (label) { const p = document.createElement('p'); p.textContent = label; d.append(p); }
   return d;
 }
-let token = sessionStorage.getItem('portfolio-session') || '';
 let photos = [], deletingPhotos = [];
 let queue = [], batchScope = null, settingsBusy = false, settingsPhotos = [], settingsScope = '';
 const selected = new Set();
@@ -30,29 +28,49 @@ function galleryOptions() {
   $('galleryManager').replaceChildren(new Option('Public website', ''));
   for (const gallery of galleries) $('galleryManager').append(new Option(`${gallery.name} (${gallery.photo_count})`, gallery.slug));
   $('galleryManager').value = activeGallery;
-  setGallery();
+  setGallery(); renderGalleryList();
+}
+// Private galleries tab: every gallery with its link, and a shortcut to manage its photos.
+function renderGalleryList() {
+  const list = $('galleryList'); list.replaceChildren();
+  if (!galleries.length) { const empty = document.createElement('li'); empty.className = 'empty'; empty.textContent = 'No private galleries yet. Create one above.'; list.append(empty); return; }
+  for (const gallery of galleries) {
+    const item = document.createElement('li');
+    const text = document.createElement('div');
+    const name = document.createElement('p'); name.className = 'gallery-name'; name.textContent = gallery.name;
+    const meta = document.createElement('p'); meta.className = 'muted'; meta.textContent = `${gallery.photo_count} photo${gallery.photo_count === 1 ? '' : 's'}`;
+    const link = document.createElement('a'); link.href = `${window.location.origin}/${gallery.slug}`; link.textContent = link.href; link.target = '_blank'; link.rel = 'noopener';
+    text.append(name, meta, link);
+    const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'quiet'; copy.textContent = 'Copy link';
+    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link.href); message('galleryStatus', 'Link copied.'); } catch { message('galleryStatus', 'Copy the link shown in the list.'); } });
+    const manage = document.createElement('button'); manage.type = 'button'; manage.textContent = 'Manage photos';
+    manage.addEventListener('click', () => { if (switchGallery(gallery.slug)) location.hash = 'photos'; });
+    item.append(text, copy, manage); list.append(item);
+  }
 }
 function message(id, text, state = '') { $(id).textContent = text; $(id).dataset.state = state; }
-function showLogin() {
-  token = ''; sessionStorage.removeItem('portfolio-session');
-  $('loginBox').hidden = false; $('adminPanel').hidden = true; $('logout').hidden = true;
-  $('editDialog').close(); $('deleteDialog').close();
+// The session lives in an HttpOnly cookie this script can't see; requests go to this site's own
+// /admin/api relay, which attaches it on the server.
+let signedIn = true;
+function signedOut() {
+  signedIn = false;
+  window.removeEventListener('beforeunload', guardLeave);
+  location.replace('/admin/?expired=1');
 }
 async function api(path, options = {}) {
   const headers = new Headers(options.headers);
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  headers.set('X-Admin-Request', '1');
   if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   let response;
-  try { response = await fetch(`${config.apiUrl}${path}`, { ...options, headers, signal: AbortSignal.timeout(path === '/hd-uploads' ? 300000 : path === '/uploads' ? 120000 : 20000) }); }
+  try { response = await fetch(`/admin/api${path}`, { ...options, headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(path === '/hd-uploads' ? 300000 : path === '/uploads' ? 120000 : 20000) }); }
   catch { throw new Error('Could not reach the photo service. Check your connection and try again.'); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && path !== '/admin-login') { showLogin(); message('loginStatus', 'Your session has expired. Please sign in again.', 'error'); }
+    if (response.status === 401) signedOut();
     const error = new Error(data.error || 'Could not complete the request. Please try again.'); error.status = response.status; throw error;
   }
   return data;
 }
-function showPanel() { $('loginBox').hidden = true; $('adminPanel').hidden = false; $('logout').hidden = false; refreshHd(); refreshWorkSections(); }
 async function refresh() {
   const scope = activeGallery;
   $('refresh').disabled = true; message('libraryStatus', 'Loading your photographs…');
@@ -89,19 +107,9 @@ function render() {
     actions.append(edit, remove); details.append(caption, actions); card.append(image, details); $('photoGrid').append(card);
   }
 }
-$('loginForm').addEventListener('submit', async event => {
-  event.preventDefault(); $('loginButton').disabled = true; message('loginStatus', 'Signing in…');
-  try {
-    if (!config.useD1) throw new Error('The new photo studio is awaiting database setup. Your public photos still use the existing database.');
-    const data = await api('/admin-login', { method: 'POST', body: JSON.stringify({ password: $('passwordInput').value }) });
-    token = data.token; sessionStorage.setItem('portfolio-session', token); $('passwordInput').value = ''; message('loginStatus', ''); showPanel(); await refresh();
-  } catch (error) { message('loginStatus', error.message, 'error'); }
-  finally { $('loginButton').disabled = false; }
-});
-$('logout').addEventListener('click', async () => {
-  if (uploadBusy || settingsBusy || hdBusy || workBusy) return;
-  try { await api('/logout', { method: 'POST' }); showLogin(); }
-  catch (error) { message('libraryStatus', error.message, 'error'); }
+$('logoutForm').addEventListener('submit', event => {
+  if (uploadBusy || settingsBusy || hdBusy || workBusy) { event.preventDefault(); return; }
+  window.removeEventListener('beforeunload', guardLeave);
 });
 function renderQueue() {
   $('uploadQueue').replaceChildren();
@@ -149,12 +157,12 @@ $('uploadForm').addEventListener('submit', async event => {
       compress: compressImage,
       upload: async blob => { const form = new FormData(); form.append('file', blob, 'photograph.jpg'); return (await api('/uploads', { method: 'POST', body: form })).url; },
       publish: item => api(photoEndpoint(batchScope), { method: 'POST', body: JSON.stringify({ url: item.url, description: item.caption.trim() }) }),
-      canContinue: () => Boolean(token),
+      canContinue: () => signedIn,
       onChange: () => { renderQueue(); message('status', queue.filter(item => item.state === 'published').length + ' of ' + queue.length + ' published.'); }
     });
     const remaining = queue.filter(item => item.state !== 'published').length;
     message('status', remaining ? remaining + ' photos still need publishing. Completed photos are saved; retry the remaining photos.' : 'All ' + queue.length + ' photos published.', remaining ? 'error' : 'success');
-    if (token) await refresh();
+    if (signedIn) await refresh();
   } finally { uploadBusy = false; controls.forEach(el => el.disabled = false); renderQueue(); render(); }
 });
 $('refresh').addEventListener('click', refresh); $('search').addEventListener('input', render);
@@ -243,7 +251,13 @@ $('confirmDelete').addEventListener('click', async () => {
     } else { $('deleteDialog').close(); await refresh(); }
   } finally { settingsBusy = false; controls.forEach(control => control.disabled = false); renderQueue(); render(); }
 });
-$('galleryManager').addEventListener('change', () => { if (batchScope !== null && queue.some(item => item.state !== 'published')) { $('galleryManager').value = activeGallery; message('status', 'Finish or clear the upload queue before changing galleries.', 'error'); return; } batchScope = null; selected.clear(); $('editDialog').close(); $('deleteDialog').close(); activeGallery = $('galleryManager').value; $('search').value = ''; photos = []; setGallery(); render(); refresh(); });
+function switchGallery(slug) {
+  if (slug === activeGallery) return true;
+  if (batchScope !== null && queue.some(item => item.state !== 'published')) { $('galleryManager').value = activeGallery; message('status', 'Finish or clear the upload queue before changing galleries.', 'error'); message('galleryStatus', 'Finish or clear the upload queue on the Photos tab first.', 'error'); return false; }
+  batchScope = null; selected.clear(); $('editDialog').close(); $('deleteDialog').close(); activeGallery = slug; $('galleryManager').value = slug; $('search').value = ''; photos = []; setGallery(); render(); refresh();
+  return true;
+}
+$('galleryManager').addEventListener('change', () => switchGallery($('galleryManager').value));
 $('galleryName').addEventListener('input', () => {
   const slug = $('galleryName').value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   $('galleryLinkPreview').textContent = slug ? `${window.location.origin}/${slug}-xxxxxxxx (a random code is added so the link can't be guessed)` : '';
@@ -530,7 +544,54 @@ function updateBanner() {
   }
 }
 if (busyBanner) setInterval(updateBanner, 250);
-window.addEventListener('beforeunload', event => { if (uploadBusy || settingsBusy || hdBusy || workBusy || queue.some(item => item.state !== 'published')) { event.preventDefault(); event.returnValue = ''; } });
-if (token && config.useD1) {
-  api('/session').then(() => { showPanel(); return refresh(); }).catch(error => { showLogin(); message('loginStatus', error.message, 'error'); });
-} else showLogin();
+function guardLeave(event) { if (uploadBusy || settingsBusy || hdBusy || workBusy || queue.some(item => item.state !== 'published')) { event.preventDefault(); event.returnValue = ''; } }
+window.addEventListener('beforeunload', guardLeave);
+
+// ===== Security tab =====
+const when = iso => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); };
+const describe = action => ({ 'login ok': 'Signed in', 'login failed': 'Wrong password' }[action] || action.replace(/^POST /, 'Added · ').replace(/^PATCH /, 'Edited · ').replace(/^DELETE /, 'Removed · ').replace(/^refused /, 'Blocked · '));
+const device = ua => { if (!ua) return ''; const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''; const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return [browser, os].filter(Boolean).join(' on ') || ua.slice(0, 40); };
+async function refreshSecurity() {
+  message('securityStatus', ''); $('activityRows').replaceChildren();
+  const loading = document.createElement('tr'); const cell = document.createElement('td'); cell.colSpan = 4; cell.append(loadingBlock('Loading activity…')); loading.append(cell); $('activityRows').append(loading);
+  try {
+    const [info, session] = await Promise.all([api('/security'), api('/session')]);
+    $('activeSessions').textContent = info.activeSessions;
+    $('sessionEnds').textContent = session.expiresAt ? new Date(session.expiresAt).toLocaleTimeString(undefined, { timeStyle: 'short' }) : '–';
+    $('activityRows').replaceChildren();
+    for (const entry of info.activity) {
+      const row = document.createElement('tr');
+      if (entry.action === 'login failed' || entry.action.startsWith('refused')) row.className = 'flag';
+      for (const text of [when(entry.at), describe(entry.action), [entry.city, entry.country].filter(Boolean).join(', ') + (entry.ip ? ` · ${entry.ip}` : ''), device(entry.user_agent)]) { const td = document.createElement('td'); td.textContent = text; row.append(td); }
+      $('activityRows').append(row);
+    }
+    if (!info.activity.length) { const row = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.className = 'muted'; td.textContent = 'No activity yet.'; row.append(td); $('activityRows').append(row); }
+  } catch (error) { $('activityRows').replaceChildren(); message('securityStatus', error.message, 'error'); }
+}
+$('refreshSecurity').addEventListener('click', refreshSecurity);
+$('revokeAll').addEventListener('click', async () => {
+  if (uploadBusy || settingsBusy || hdBusy || workBusy) { message('securityStatus', 'Wait for uploads and saves to finish first.', 'error'); return; }
+  if (!confirm('Sign out every device, including this one? You will need your password to sign back in.')) return;
+  $('revokeAll').disabled = true;
+  try { await api('/sessions/revoke-all', { method: 'POST' }); signedOut(); }
+  catch (error) { message('securityStatus', error.message, 'error'); $('revokeAll').disabled = false; }
+});
+
+// ===== Tabs: each section is its own page (#photos, #galleries, #hd, #work, #security) =====
+const TABS = ['photos', 'galleries', 'hd', 'work', 'security'];
+const loaded = new Set();
+function showTab() {
+  const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'photos';
+  for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== tab;
+  for (const link of document.querySelectorAll('[data-tab]')) { if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); }
+  document.title = `${document.querySelector(`[data-tab="${tab}"]`).textContent} | Admin`;
+  // Load each tab's data the first time it's opened (Security refreshes every time).
+  if (tab === 'hd' && !loaded.has(tab)) refreshHd();
+  if (tab === 'work' && !loaded.has(tab)) refreshWorkSections();
+  if (tab === 'security') refreshSecurity();
+  loaded.add(tab);
+  window.scrollTo({ top: 0 });
+}
+window.addEventListener('hashchange', showTab);
+showTab();
+refresh();

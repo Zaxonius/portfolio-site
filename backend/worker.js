@@ -23,12 +23,28 @@ export function validatePhoto(body, cloudName) {
 // Record sign-ins and changes (who, from where) so any unexpected change can be traced.
 async function audit(env, request, action) {
   try {
-    const cf = request.cf || {};
-    const ip = request.headers.get('CF-Connecting-IP') || '';
-    console.log(JSON.stringify({ audit: action, ip, country: cf.country, city: cf.city }));
-    await env.DB.prepare('INSERT INTO audit_log(action, ip, country, city, user_agent) VALUES (?, ?, ?, ?, ?)').bind(action.slice(0, 200), ip, cf.country || null, cf.city || null, (request.headers.get('User-Agent') || '').slice(0, 300)).run();
+    const who = client(request);
+    console.log(JSON.stringify({ audit: action, ip: who.ip, country: who.country, city: who.city }));
+    await env.DB.prepare('INSERT INTO audit_log(action, ip, country, city, user_agent) VALUES (?, ?, ?, ?, ?)').bind(action.slice(0, 200), who.ip, who.country, who.city, who.userAgent).run();
   } catch (error) { console.error('audit failed', error.message); }
 }
+// Admin requests only ever come from the site's own server-side proxy (functions/_middleware.js), which
+// proves itself with a shared secret. Anything else asking for an admin route gets a plain 404, so the
+// admin API can't be reached from the internet at all - even with a stolen session token.
+export function fromAdminProxy(request, env) {
+  const key = env.ADMIN_PROXY_KEY || '', given = request.headers.get('X-Admin-Proxy') || '';
+  if (key.length < 32 || given.length !== key.length) return false;
+  let diff = 0;
+  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
+}
+// The proxy passes on who is really signing in (its own request comes from Cloudflare's network).
+const client = request => ({
+  ip: (request.headers.get('X-Admin-Client-IP') || request.headers.get('CF-Connecting-IP') || '').slice(0, 64),
+  country: (request.headers.get('X-Admin-Client-Country') || request.cf?.country || '').slice(0, 8) || null,
+  city: (() => { try { return decodeURIComponent(request.headers.get('X-Admin-Client-City') || ''); } catch { return ''; } })().slice(0, 80) || request.cf?.city || null,
+  userAgent: (request.headers.get('X-Admin-Client-UA') || request.headers.get('User-Agent') || '').slice(0, 300)
+});
 async function jsonBody(request) {
   if (!request.headers.get('Content-Type')?.includes('application/json')) throw new Error('Send JSON data.');
   const text = await request.text();
@@ -54,13 +70,14 @@ export default {
         return reply({ ready: (env.ADMIN_PASSWORD || '').length >= MIN_PASSWORD, database: 'd1' });
       }
       if (path === '/admin-login' && request.method === 'POST') {
+        if (!fromAdminProxy(request, env)) return reply({ error: 'Not found.' }, 404);
         if (!env.ADMIN_PASSWORD) return reply({ error: 'Admin login is not configured yet.' }, 503);
         // A short password can be guessed; refuse to log in until a strong one is set.
         if (env.ADMIN_PASSWORD.length < MIN_PASSWORD) return reply({ error: `The admin password is too weak. Set a new one of at least ${MIN_PASSWORD} characters (see README).` }, 503);
         const body = await jsonBody(request);
         if (typeof body.password !== 'string' || body.password.length > 256) return reply({ error: 'Enter your password.' }, 400);
         const time = now();
-        const ip = await hash(request.headers.get('CF-Connecting-IP') || 'local');
+        const ip = await hash(client(request).ip || 'local');
         await env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(time).run();
         await env.DB.prepare('DELETE FROM login_attempts WHERE reset_at <= ?').bind(time).run();
         await env.DB.prepare("DELETE FROM audit_log WHERE at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')").run();
@@ -103,6 +120,7 @@ export default {
         headers['Access-Control-Allow-Origin'] = '*';
         return await workStatsRoute({ env, reply });
       }
+      if (!fromAdminProxy(request, env)) return reply({ error: 'Not found.' }, 404);
       const bearer = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
       const tokenHash = bearer ? await sessionHash(bearer, env) : '';
       const session = bearer && await env.DB.prepare('SELECT expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?').bind(tokenHash, now()).first();
@@ -117,7 +135,18 @@ export default {
       if (hdResponse) return hdResponse;
       const workResponse = await workSectionsRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated: true });
       if (workResponse) return workResponse;
-      if (path === '/session' && request.method === 'GET') return reply({ success: true });
+      if (path === '/session' && request.method === 'GET') return reply({ success: true, expiresAt: session.expires_at * 1000 });
+      if (path === '/security' && request.method === 'GET') {
+        const [{ results: activity }, active] = await Promise.all([
+          env.DB.prepare('SELECT at, action, ip, country, city, user_agent FROM audit_log ORDER BY id DESC LIMIT 100').all(),
+          env.DB.prepare('SELECT COUNT(*) AS n FROM sessions WHERE expires_at > ?').bind(now()).first()
+        ]);
+        return reply({ activity, activeSessions: active?.n || 0 });
+      }
+      if (path === '/sessions/revoke-all' && request.method === 'POST') {
+        await env.DB.prepare('DELETE FROM sessions').run();
+        return reply({ success: true });
+      }
       if (path === '/logout' && request.method === 'POST') {
         await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
         return reply({ success: true });

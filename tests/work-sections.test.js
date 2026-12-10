@@ -14,8 +14,8 @@ function setup() {
     const stmt = { bind(...values) { args = values; return stmt; }, async first() { return sqlite.prepare(sql).get(...args) || null; }, async all() { return { results: sqlite.prepare(sql).all(...args) }; }, async run() { return { meta: sqlite.prepare(sql).run(...args) }; } };
     return stmt;
   } };
-  const env = { DB, ADMIN_PASSWORD: 'test-password-only', ALLOWED_ORIGINS: origin, CLOUDINARY_CLOUD_NAME: 'do3eq8jz9' };
-  const request = (path, method = 'GET', body, token, source = origin) => worker.fetch(new Request(`https://example.test${path}`, { method, headers: { Origin: source, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env);
+  const env = { DB, ADMIN_PASSWORD: 'test-password-only', ADMIN_PROXY_KEY: 'p'.repeat(48), ALLOWED_ORIGINS: origin, CLOUDINARY_CLOUD_NAME: 'do3eq8jz9' };
+  const request = (path, method = 'GET', body, token, source = origin) => worker.fetch(new Request(`https://example.test${path}`, { method, headers: { Origin: source, 'X-Admin-Proxy': 'p'.repeat(48), 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env);
   return { request, sqlite };
 }
 const image = slug => `https://res.cloudinary.com/do3eq8jz9/image/upload/${slug}.jpg`;

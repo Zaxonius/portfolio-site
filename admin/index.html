@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin | Keyte Hipkins</title>
+  <link rel="icon" type="image/svg+xml" href="/images/khfavicon.svg?v=1">
+  <link rel="stylesheet" href="/admin/admin.css?v=21">
+  <script src="/admin/admin.js?v=21" type="module"></script>
+</head>
+<body>
+  <div id="busyBanner" class="busy-banner" hidden role="status" aria-live="polite"></div>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/admin/#photos"><img src="/images/khlogo.svg?v=1" alt="" width="28" height="28"><span>Admin</span></a>
+      <nav class="tabs" aria-label="Admin sections">
+        <a href="#photos" data-tab="photos">Photos</a>
+        <a href="#galleries" data-tab="galleries">Private galleries</a>
+        <a href="#hd" data-tab="hd">HD images</a>
+        <a href="#work" data-tab="work">My work</a>
+        <a href="#security" data-tab="security">Security</a>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="/" target="_blank" rel="noopener">View website ↗</a>
+        <form id="logoutForm" method="post" action="/admin/logout"><button id="logout" type="submit" class="quiet">Sign out</button></form>
+      </div>
+    </aside>
+
+    <main>
+      <!-- ===== Photos ===== -->
+      <section class="tab-panel" id="tab-photos" data-panel="photos" hidden>
+        <header class="page-head"><h1>Photos</h1><p>Upload photos and edit captions. Choose where you're working first.</p></header>
+        <div class="card scope-card">
+          <label for="galleryManager">Working on</label>
+          <select id="galleryManager"><option value="">Public website</option></select>
+          <div id="shareGallery" hidden><a id="galleryLink" target="_blank" rel="noopener"></a><button id="copyGalleryLink" type="button" class="quiet">Copy link</button></div>
+        </div>
+        <section class="card upload batch-upload"><h2 id="uploadTitle">Upload photos</h2><form id="uploadForm"><div id="dropZone" class="drop-zone"><p>Drop photos here</p><button id="choosePhotos" type="button">Choose photos</button><p class="muted">JPEG, PNG or WebP. Add a caption to each photo before publishing.</p><input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></div><p id="batchDestination" class="muted"></p><div id="uploadQueue" class="upload-queue"></div><div class="batch-actions"><button id="uploadButton" type="submit" disabled>Upload photos</button><button id="clearQueue" type="button" class="quiet" disabled>Clear queue</button></div><p id="status" role="status" aria-live="polite"></p></form></section>
+        <section class="card library">
+          <div class="heading"><h2>Library</h2><button id="refresh" class="quiet">Refresh</button></div>
+          <div class="library-tools"><label for="search">Search<input id="search" type="search" placeholder="Search captions"></label></div>
+          <div class="selection-tools"><label><input id="selectAll" type="checkbox"> Select all shown</label><span id="selectionCount">0 selected</span><button id="editSelected" type="button" disabled>Photo settings</button><button id="deleteSelected" type="button" class="quiet" disabled>Delete selected</button><button id="clearSelection" type="button" class="quiet" disabled>Clear selection</button></div><p id="photoCount"></p><p id="libraryStatus" role="status" aria-live="polite"></p><div id="photoGrid" class="photo-grid"></div>
+        </section>
+      </section>
+
+      <!-- ===== Private galleries ===== -->
+      <section class="tab-panel" id="tab-galleries" data-panel="galleries" hidden>
+        <header class="page-head"><h1>Private galleries</h1><p>Galleries shared by link and kept off the public website. Anyone with the link can view them.</p></header>
+        <form id="createGalleryForm" class="card"><h2>New gallery</h2><label for="galleryName">Name</label><div class="create-gallery"><input id="galleryName" required maxlength="80" placeholder="e.g. Qantas"><button id="createGalleryButton" type="submit">Create</button></div><p id="galleryLinkPreview"></p><p id="galleryStatus" role="status" aria-live="polite"></p></form>
+        <section class="card"><h2>Your galleries</h2><ul id="galleryList" class="gallery-list"></ul></section>
+      </section>
+
+      <!-- ===== HD images ===== -->
+      <section class="tab-panel" id="tab-hd" data-panel="hd" hidden>
+        <header class="page-head"><h1>HD images</h1><p>One high-resolution photo (up to 25 megapixels) on its own unlisted page.</p></header>
+        <form id="hdForm" class="card"><h2>New HD image</h2><label for="hdTitle">Title</label><input id="hdTitle" required maxlength="80" placeholder="e.g. Bathurst sunrise"><p id="hdLinkPreview"></p><label for="hdFile">Photo</label><input id="hdFile" type="file" accept="image/jpeg,image/png,image/webp" required><img id="hdPreview" class="hd-preview" alt="" hidden><button id="hdUploadButton" type="submit">Upload HD image</button><p id="hdStatus" role="status" aria-live="polite"></p></form>
+        <section class="card"><h2>Published</h2><ul id="hdList" class="hd-list"></ul></section>
+      </section>
+
+      <!-- ===== My work ===== -->
+      <section class="tab-panel work-sections-manager" id="tab-work" data-panel="work" hidden>
+        <header class="page-head"><h1>My work</h1><p>Titled sections on the <a href="/work" target="_blank" rel="noopener">My work</a> page. Each can hold social links, embedded posts or videos, and images. Sections with a YouTube channel link show live channel stats.</p></header>
+        <form id="workSectionForm" class="card">
+          <h2>New section</h2>
+          <label for="workSectionTitle">Section title</label>
+          <input id="workSectionTitle" required maxlength="80" placeholder="e.g. Weddings">
+          <label for="workSectionTag">Extra info (optional)</label>
+          <input id="workSectionTag" maxlength="160" placeholder="e.g. Shot on film, 2024">
+          <button id="workSectionCreate" type="submit">Add section</button>
+          <p id="workSectionStatus" role="status" aria-live="polite"></p>
+        </form>
+        <div id="workSectionList" class="work-section-list"></div>
+      </section>
+
+      <!-- ===== Security ===== -->
+      <section class="tab-panel" id="tab-security" data-panel="security" hidden>
+        <header class="page-head"><h1>Security</h1><p>Every sign-in and change made in this admin area, with where it came from.</p></header>
+        <section class="card security-summary">
+          <div><p class="stat-value" id="activeSessions">–</p><p class="muted">Signed-in devices</p></div>
+          <div><p class="stat-value" id="sessionEnds">–</p><p class="muted">This session ends</p></div>
+          <div class="security-actions"><button id="revokeAll" type="button" class="danger">Sign out all devices</button><p class="muted">Ends every session, including this one.</p></div>
+        </section>
+        <section class="card"><div class="heading"><h2>Recent activity</h2><button id="refreshSecurity" class="quiet">Refresh</button></div><p id="securityStatus" role="status" aria-live="polite"></p><div class="table-wrap"><table class="activity"><thead><tr><th>When</th><th>What</th><th>Where</th><th>Device</th></tr></thead><tbody id="activityRows"></tbody></table></div></section>
+      </section>
+    </main>
+  </div>
+  <dialog id="editDialog"><form id="editForm"><div class="heading"><h2 id="editTitle">Photo settings</h2><button type="button" id="closeEdit" class="quiet">Close</button></div><img id="editPreview" alt="Photo being edited"><label id="captionToggleLabel"><input id="captionToggle" type="checkbox"> Apply the same caption to selected photos</label><label for="editDescription">Caption (optional)</label><textarea id="editDescription" rows="2" maxlength="500"></textarea><h3>Private galleries</h3><p class="muted">Add or remove these photos from a gallery. Other copies stay unchanged.</p><div id="membershipControls"></div><p id="editStatus" role="status" aria-live="polite"></p><button id="saveEdit" type="submit">Save changes</button></form></dialog>
+  <dialog id="deleteDialog"><h2 id="deleteTitle">Remove photo?</h2><p id="deleteDescription"></p><p id="deleteStatus" role="status"></p><div class="dialog-actions"><button id="cancelDelete" class="quiet">Cancel</button><button id="confirmDelete" class="danger">Remove</button></div></dialog>
+</body>
+</html>

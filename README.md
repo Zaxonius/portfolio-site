@@ -1,6 +1,6 @@
 # Keyte Hipkins Photography
 
-Static portfolio hosted by Cloudflare Pages, with a Cloudflare Worker + D1 photo API and Cloudinary image storage. The photo studio is available at https://keytehipkins.com/admin/.
+Static portfolio hosted by Cloudflare Pages, with a Cloudflare Worker + D1 photo API and Cloudinary image storage. The admin is at https://keytehipkins.com/admin/ (see Admin security).
 
 ## Live architecture
 
@@ -29,6 +29,19 @@ npx.cmd wrangler pages deploy dist --project-name keytehipkins --branch main
 Deploy API changes with `npm run deploy:api`. Wrangler preserves encrypted Worker secrets. Do not put the admin password in source code, GitHub or chat. Manage it with Cloudflare's dashboard or interactive `npx.cmd wrangler secret put ADMIN_PASSWORD --config backend/wrangler.jsonc`.
 
 `ALLOWED_ORIGINS` in `backend/wrangler.jsonc` lists the live website domains and local development origins. Add new website domains there before using admin from them. Public photo reads are available without authentication.
+
+### Admin security
+
+The admin lives in `admin/` (tabs: Photos, Private galleries, HD images, My work, Security) and is never served as public static files. `functions/_middleware.js` handles every path starting with `/admin`:
+
+- Signed out, `/admin/` is a script-free sign-in form; every other admin path (including the old `/admin.html`, `/admin.js`) is a 404.
+- Signing in posts the password to the middleware, which calls the API and stores the session token in a `__Host-kh_admin` cookie (`HttpOnly; Secure; SameSite=Strict`, 1 hour). Page scripts can never read it.
+- Signed in, the middleware serves only the allow-listed admin files (strict Content-Security-Policy, `no-store`, `noindex`) and relays `/admin/api/*` to the API with the token attached. Relayed requests must be same-site and carry `X-Admin-Request: 1`.
+- The API answers admin routes (including `/admin-login`) only when the request carries `ADMIN_PROXY_KEY`, a random secret set on both the Worker and the Pages project. Anything else gets a 404, so the admin API is unreachable from the internet even with a stolen token. If the key is missing, admin is disabled (fails closed).
+- `dist/_routes.json` lists public files one by one, so no wildcard can route an `/admin` path around the middleware (the build refuses to produce one that does).
+- The Security tab shows the last 100 sign-ins and changes (with location and device) and can sign out every device.
+
+Rotate the proxy key by setting a new random value on both: `npx.cmd wrangler secret put ADMIN_PROXY_KEY --config backend/wrangler.jsonc` and `npx.cmd wrangler pages secret put ADMIN_PROXY_KEY --project-name <project>`.
 
 ## Local development
 

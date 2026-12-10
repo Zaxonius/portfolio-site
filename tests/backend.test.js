@@ -16,8 +16,8 @@ function setup() {
     const stmt = { bind(...values) { args = values; return stmt; }, async first() { return sqlite.prepare(sql).get(...args) || null; }, async all() { return { results: sqlite.prepare(sql).all(...args) }; }, async run() { return { meta: sqlite.prepare(sql).run(...args) }; } };
     return stmt;
   } };
-  const env = { DB, ADMIN_PASSWORD: 'test-password-only', ALLOWED_ORIGINS: origin, CLOUDINARY_CLOUD_NAME: 'do3eq8jz9' };
-  const request = (path, method = 'GET', body, token, source = origin) => worker.fetch(new Request(`https://example.test${path}`, { method, headers: { Origin: source, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env);
+  const env = { DB, ADMIN_PASSWORD: 'test-password-only', ADMIN_PROXY_KEY: 'p'.repeat(48), ALLOWED_ORIGINS: origin, CLOUDINARY_CLOUD_NAME: 'do3eq8jz9' };
+  const request = (path, method = 'GET', body, token, source = origin) => worker.fetch(new Request(`https://example.test${path}`, { method, headers: { Origin: source, 'X-Admin-Proxy': 'p'.repeat(48), 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env);
   return { request, sqlite, env };
 }
 const photo = { url: 'https://res.cloudinary.com/do3eq8jz9/image/upload/test.jpg', description: "A bird's portrait <script>", gallery: 'wildlife' };
@@ -153,7 +153,7 @@ test('HD images are admin-created, link-only, and never clash with gallery links
 test('HD uploads require a signed-in admin and a JPEG under 10 MB', async () => {
   const { request, env } = setup();
   const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
-  const upload = (file, auth = token) => { const form = new FormData(); form.set('file', file); return worker.fetch(new Request('https://example.test/hd-uploads', { method: 'POST', headers: { Origin: origin, ...(auth ? { Authorization: `Bearer ${auth}` } : {}) }, body: form }), env); };
+  const upload = (file, auth = token) => { const form = new FormData(); form.set('file', file); return worker.fetch(new Request('https://example.test/hd-uploads', { method: 'POST', headers: { Origin: origin, 'X-Admin-Proxy': 'p'.repeat(48), ...(auth ? { Authorization: `Bearer ${auth}` } : {}) }, body: form }), env); };
   assert.equal((await upload(new File([new Uint8Array(10)], 'a.jpg', { type: 'image/jpeg' }), '')).status, 401);
   assert.equal((await upload(new File([new Uint8Array(10)], 'a.png', { type: 'image/png' }))).status, 400);
   assert.equal((await upload(new File([new Uint8Array(11 * 1024 * 1024)], 'a.jpg', { type: 'image/jpeg' }))).status, 413);
@@ -216,4 +216,34 @@ test('wrong passwords from many places lock login for an hour', async () => {
     for (let i = 0; i < 15; i++) sqlite.prepare("INSERT INTO audit_log(action, ip) VALUES ('login failed', ?)").run('ip' + i);
     assert.equal((await request('/admin-login', 'POST', { password: 'test-password-only' })).status, 429);
   } finally { sqlite.close(); }
+});
+test('admin API is invisible without the site proxy key, even with a valid token', async () => {
+  const { request, sqlite, env } = setup();
+  const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+  const direct = (path, method = 'GET', headers = {}, body) => worker.fetch(new Request(`https://example.test${path}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) }), env);
+  for (const [path, method, body] of [['/session', 'GET'], ['/galleries', 'GET'], ['/photos', 'POST', photo], ['/security', 'GET'], ['/admin-login', 'POST', { password: 'test-password-only' }], ['/work-sections', 'POST', { title: 'x' }]]) {
+    assert.equal((await direct(path, method, {}, body)).status, 404, `${method} ${path} without key`);
+    assert.equal((await direct(path, method, { 'X-Admin-Proxy': 'q'.repeat(48) }, body)).status, 404, `${method} ${path} wrong key`);
+  }
+  // Public pages still work directly.
+  assert.equal((await direct('/photos')).status, 200);
+  assert.equal((await direct('/work-sections')).status, 200);
+  // A missing or short proxy key on the server disables admin entirely (fail closed).
+  for (const key of [undefined, 'short']) {
+    env.ADMIN_PROXY_KEY = key;
+    assert.equal((await direct('/session', 'GET', { 'X-Admin-Proxy': key || '' })).status, 404);
+  }
+  sqlite.close();
+});
+test('security endpoint lists activity; revoke-all signs every device out', async () => {
+  const { request, sqlite } = setup();
+  const { token } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+  const { token: other } = await (await request('/admin-login', 'POST', { password: 'test-password-only' })).json();
+  const info = await (await request('/security', 'GET', undefined, token)).json();
+  assert.equal(info.activeSessions, 2);
+  assert.ok(info.activity.some(a => a.action === 'login ok'));
+  assert.equal((await request('/sessions/revoke-all', 'POST', undefined, token)).status, 200);
+  assert.equal((await request('/session', 'GET', undefined, other)).status, 401);
+  assert.equal((await request('/session', 'GET', undefined, token)).status, 401);
+  sqlite.close();
 });
