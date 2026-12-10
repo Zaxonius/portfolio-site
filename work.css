@@ -10,7 +10,17 @@
 .work-section-tag { color: #9aa3b4; font-size: .95rem; line-height: 1.6; margin: 8px 0 0; max-width: 70ch; }
 
 /* Social / profile link buttons. */
-.work-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 26px; }
+.work-links-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; margin: 0 0 26px; }
+.work-links { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Live channel stats, right-aligned on the same line as the buttons. */
+.work-stats { display: flex; gap: clamp(22px, 2.6vw, 44px); margin-left: auto; }
+.work-stats:empty { display: none; }
+.work-stat { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; animation: stat-in .6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.work-stat + .work-stat { padding-left: clamp(22px, 2.6vw, 44px); border-left: 1px solid #ffffff1f; }
+.work-stat-value { font-size: clamp(1.45rem, 2.2vw, 2.1rem); font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.work-stat-label { margin-top: .4em; color: #9aa3b4; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
+@keyframes stat-in { from { opacity: 0; transform: translateY(6px); } }
 .work-link { display: inline-flex; align-items: center; gap: .65em; padding: .6em 1.1em; border: 1px solid #ffffff2e; border-radius: 999px; color: #fff; font-size: .95rem; text-decoration: none; transition: border-color .2s, background .2s, transform .12s; }
 .work-link:hover { border-color: #ffffff7a; background: #ffffff12; }
 .work-link:active { transform: scale(.97); }
@@ -47,7 +57,10 @@
   .embed-landscape iframe { width: 82vw; }
   .embed-portrait iframe { height: 72vh; }
   .work-strip img { height: clamp(180px, 56vw, 260px); }
+  .work-stats { margin-left: 0; width: 100%; }
+  .work-stat { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .embed-card, .work-strip img { transition: none; opacity: 1; transform: none; }
+  .work-stat { animation: none; }
 }

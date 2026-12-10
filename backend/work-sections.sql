@@ -40,3 +40,9 @@ CREATE TABLE IF NOT EXISTS work_section_embeds (
   UNIQUE(section_id, url)
 );
 CREATE INDEX IF NOT EXISTS work_section_embeds_section_created ON work_section_embeds(section_id, created_at ASC);
+-- Cached live YouTube channel stats for "My work" sections (refreshed every few hours).
+CREATE TABLE IF NOT EXISTS work_stats_cache (
+  channel_key TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL DEFAULT 0
+);

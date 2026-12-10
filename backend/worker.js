@@ -1,6 +1,7 @@
 import { customGalleryRoute } from './custom-galleries.js';
 import { hdImageRoute } from './hd-images.js';
 import { workSectionsRoute } from './work-sections.js';
+import { workStatsRoute } from './work-stats.js';
 import { uploadToCloudinary } from './cloudinary.js';
 const categories = new Set(['wildlife', 'sport', 'motorsport', 'other']);
 const encoder = new TextEncoder();
@@ -97,6 +98,10 @@ export default {
       if (path === '/work-sections' && request.method === 'GET') {
         headers['Access-Control-Allow-Origin'] = '*';
         return await workSectionsRoute({ request, path, env, reply, jsonBody, validatePhoto, authenticated: false });
+      }
+      if (path === '/work-stats' && request.method === 'GET') {
+        headers['Access-Control-Allow-Origin'] = '*';
+        return await workStatsRoute({ env, reply });
       }
       const bearer = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
       const tokenHash = bearer ? await sessionHash(bearer, env) : '';

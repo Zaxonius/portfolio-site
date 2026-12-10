@@ -115,9 +115,11 @@ function renderWorkSection(section) {
   header.append(titles); el.append(header);
 
   if (section.links?.length) {
+    const row = document.createElement('div'); row.className = 'work-links-row';
     const links = document.createElement('div'); links.className = 'work-links';
     for (const link of section.links) links.append(linkButton(link));
-    el.append(links);
+    const stats = document.createElement('div'); stats.className = 'work-stats'; stats.dataset.statsFor = section.id;
+    row.append(links, stats); el.append(row);
   }
   if (section.embeds?.length) el.append(mediaRow('work-embeds', section.embeds.map(embedCard)));
   if (section.photos?.length) {
@@ -151,4 +153,27 @@ function renderWorkSection(section) {
   // Load third-party embed scripts once, after the blockquotes are in the DOM.
   if (needInstagram) loadScript('https://www.instagram.com/embed.js').then(() => window.instgrm?.Embeds?.process()).catch(() => {});
   if (needTiktok) loadScript('https://www.tiktok.com/embed.js').catch(() => {});
+  loadStats(api);
 })();
+
+// Live channel numbers (fetched and cached by the API), shown beside each section's buttons.
+async function loadStats(api) {
+  if (!document.querySelector('.work-stats')) return;
+  let all;
+  try {
+    const response = await fetch(`${api}/work-stats`, { signal: AbortSignal.timeout(25000) });
+    if (!response.ok) return;
+    all = await response.json();
+  } catch { return; }
+  for (const box of document.querySelectorAll('.work-stats')) {
+    const list = all?.[box.dataset.statsFor];
+    if (!Array.isArray(list)) continue;
+    list.slice(0, 3).forEach((stat, i) => {
+      const item = document.createElement('div'); item.className = 'work-stat'; item.style.setProperty('--i', i);
+      const value = document.createElement('span'); value.className = 'work-stat-value'; value.textContent = stat.display;
+      const label = document.createElement('span'); label.className = 'work-stat-label'; label.textContent = stat.label;
+      item.title = `${Number(stat.value).toLocaleString()} ${stat.label.toLowerCase()}`;
+      item.append(value, label); box.append(item);
+    });
+  }
+}
